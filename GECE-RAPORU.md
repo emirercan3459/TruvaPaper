@@ -129,3 +129,14 @@ Eskiden eklenti geciken dünyaya dokununca o tick'in bitmesini bekliyordu. Artı
 - Yapay gecikme artık 1 ms'lik parçalardan oluşuyor (çok sayıda varlık gibi). Tek bir varlık veya eklenti olayı 150 ms sürerse beklemek yine gerekir.
 - 65 saniyelik `gezgin` koşusu: 61 ışınlama, 16 doğma, 9.703 chunk olayı, çalışırken 11 dünya açılıp silindi. Eşya 960/960, 143.489 denetimde 0 ihlal, diğer dünyalar 19,9 TPS.
 - `bench/gate.sh` 72,6 milyon olayla yine temiz.
+
+### Sonraki aşama: tek dünyada bağımsız chunk bölgeleri (plan, henüz kod yok)
+Kullanıcının fikri: Paper/Spigot çağrıları çeviri katmanından geçsin, eklentiler bölgeleri bilmek zorunda kalmasın. Bağımsız dünyalardaki `WorldGate` bölge başına uygulanacak.
+
+1. Eklenti bir bloğa, varlığa veya envantere dokununca katman onun bölgesini bulur, kısa süre ödünç alır, işi yapar ve sonucu hemen döndürür.
+2. Olaylar yine tek eklenti kilidiyle sırayla çalışır.
+3. Bütün dünyayı isteyen çağrılar (`getEntities()`, `getPlayers()` gibi) bütün bölgeleri kısa süre durdurur.
+4. Birbirine yaklaşan bölgeler birleşir, uzaklaşanlar ayrılır.
+
+Bilinen zorluklar: dünyada ortak duran veriler (varlık listesi, zamanlanmış tick'ler, rastgele sayı), sınırdan geçen mob, su, redstone ve hopper, doğrudan NMS kullanan eklentiler.
+Başarı ölçütü: birbirinden uzak ada grupları, bir eklenti hepsine dokunurken eşya kaybı ve sahiplik ihlali olmadan ayrı TPS'te kalmalı. Olmazsa bırakılacak. Önce bağımsız dünyalar gerçek eklentilerle denenecek.
