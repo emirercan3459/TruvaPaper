@@ -5,5 +5,9 @@ if [ -n "$(git -C truvapaper-server/src/minecraft/java status --porcelain)" ]; t
   git -C truvapaper-server/src/minecraft/java add -A
   ./gradlew fixupMinecraftSourcePatches --console=plain > "$L" 2>&1 && ./gradlew rebuildMinecraftSourcePatches --console=plain >> "$L" 2>&1 || { tail -30 "$L"; exit 1; }
 fi
+if [ -n "$(git -C paper-server status --porcelain)" ]; then
+  git -C paper-server add -A
+  ./gradlew :truvapaper-server:fixupPaperServerFilePatches --console=plain >> "$L" 2>&1 && ./gradlew :truvapaper-server:rebuildPaperServerFilePatches --console=plain >> "$L" 2>&1 || { tail -30 "$L"; exit 1; }
+fi
 ./gradlew createLeafclipJar --console=plain >> "$L" 2>&1 || { grep -E 'error:|warning: \[|FAILED' -A3 "$L" | head -40; tail -15 "$L"; exit 1; }
 cp truvapaper-server/build/libs/truvapaper-leafclip-*.jar "run/jars/$1.jar"; echo "OK run/jars/$1.jar"

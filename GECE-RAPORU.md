@@ -47,7 +47,7 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 - **Leaf'in paralel tracker'ı** (`async-entity-tracker`): bizim tek thread'li tracker'a göre tick kısalmadı, CPU mob %66, box %99 fazla. Tek geçerli tur var: ilk turda ayar dosyası henüz yoktu ve seçenek açılmamıştı. Kapalı kalıyor.
 
 ## Sırada
-1. Dünya prototipinin 2. adımı: `WorldGate`'i sunucuya bağlamak (dünya thread'leri, olay çağrısı, Bukkit erişimi), varsayılan kapalı
+1. Dünya prototipinin 3. adımı: Bukkit entity/envanter nesnelerini kapıya bağlamak (aşağıdaki açık riskler), sonra kapalıyken hız farkını ölçmek
 2. ViaVersion / ProtocolLib / PacketEvents ile paket yamalarını denemek
 3. Hopper, olay dinleyen eklentiyle hopper testi
 4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
@@ -66,9 +66,24 @@ Ana thread oyunu işleten yer olmaktan çıkar, Bukkit eklentileri ile dünya th
 Prototip sırası: 2 dünya + test eklentisi -> kilitlenme testi -> bağımsız TPS ölçümü -> envanter/dupe testi.
 
 ### Prototip 1. adım: kilitlenme testi (tamam)
-`net.truva.truvapaper.world.WorldGate`, test `bench/gate.sh`. **Sunucuya henüz bağlı değil.**
+`net.truva.truvapaper.world.WorldGate`, test `bench/gate.sh`. **Sunucuya bağlanması 2. adımda.**
 - Eklenti kodu tek kilit altında çalışır. Başka dünyaya yalnızca o kilidin sahibi girebilir.
 - Olay için kilidi bekleyen dünya, beklerken kendini ödünç verir. Çalışan dünya beklemez, bekleyen dünya elinde bir şey tutmaz: döngü oluşmaz.
 - 8 dünya + ana thread, 20 sn, 109 milyon olay: kilitlenme 0, çift sahip 0, eşya 8000/8000. Ödünç verme kapatılınca (`KONTROL=1`) test kilitlenmeyi yakalıyor.
 - Tick'i 150 ms süren dünya 6,7 TPS'te, diğer üçü 20 TPS'te. Yavaş dünyaya dokunan ana thread en çok 74 ms bekledi.
 - Açık riskler: olay sırasında dünya, o olayla ilgisi olmayan eklenti kodunca da değişebilir. `Bukkit.isPrimaryThread()`, statik NMS alanları ve NMS kullanan eklentiler ayrıca ele alınmalı.
+
+### Prototip 2. adım: sunucuya bağlandı (varsayılan KAPALI, gerçek sunucuda kullanma)
+`WorldThreads`, test `bench/worlds.sh <jar>`. Açmak için `-Dtruvapaper.worldThreads=true` ve leaf-global.yml'de `parallel-world-ticking.enabled: true`.
+- Ana thread dünyaları en çok 40 ms bekler (`-Dtruvapaper.worldThreads.patience`). Yetişemeyen dünya kendi tick'ine devam eder, oyuncularının paketleri sırayla bekletilir.
+- Eklenti geciken dünyanın bloklarına veya entity listesine dokunursa o dünyanın tick'i bitene ya da bir olayda durana kadar bekler (`TickThread.isTickThreadFor`).
+- Olaylar tek eklenti kilidiyle sıraya girer. Leaf'in paralel dünyalarında bu yoktu.
+- Test: 15 dünya, birinin tick'i 150 ms uzatıldı, 10 bot (5'i yavaş dünyada), 25 sn, tek koşu:
+
+| | Yavaş dünya | Diğer 14 dünya | Eşya | Aynı anda iki eklenti thread'i |
+|---|---|---|---|---|
+| Bekleme yok | 6,4 TPS | **17,3 TPS** | 960/960 | 0 |
+| Kontrol: hepsi beklenir | 6,5 TPS | 6,5 TPS | 960/960 | 0 |
+
+- 20 yerine 17,3 olmasının beklenen nedeni test eklentisi: her tick rastgele dünyalara, çoğu zaman yavaş dünyaya da dokunuyor (en uzun bekleme 115 ms).
+- **Açık riskler:** Eklentinin elinde tuttuğu entity veya envanter nesnesi (`setHealth`, `getInventory`) kapıdan geçmiyor, geciken dünyada yarış oluşabilir. Dünya olayı içinden oyuncuyu başka dünyaya ışınlamak hata verir (Leaf'ten kalan kural). Chunk sistemi kilidi altında çağrılan olaylar denenmedi.

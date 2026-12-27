@@ -1,0 +1,16 @@
+--- a/net/minecraft/network/PacketProcessor.java
++++ b/net/minecraft/network/PacketProcessor.java
+@@ -90,6 +_,13 @@
+ 
+     private record ListenerAndPacket<T extends PacketListener>(T listener, Packet<T> packet) {
+         public void handle() {
++            // TruvaPaper start - the world of the player is still ticking
++            if (net.truva.truvapaper.world.WorldThreads.active() && net.truva.truvapaper.world.WorldThreads.defer(this.listener, this::truvapaper$handleNow)) return;
++            this.truvapaper$handleNow();
++        }
++
++        private void truvapaper$handleNow() {
++            // TruvaPaper end
+             packetProcessing.push(this.listener); // Paper - detailed watchdog information
+             try { // Paper - detailed watchdog information
+             if (this.listener.shouldHandleMessage(this.packet)) {

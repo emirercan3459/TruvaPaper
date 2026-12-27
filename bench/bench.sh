@@ -62,6 +62,13 @@ if [ -n "${BOTS:-}" ]; then
   waitfor 'joined the game' "$BOTS" 120 || { echo "botlar giremedi"; tail -5 bots.log; kill $BP; exit 1; }
   for b in $(seq 0 $((BOTS-1))); do echo "tp Bot$b $((8+b%10*11)) -60 $((8+b/10*16))"; done >&3; sleep 3
 fi
+if [ -n "${WTEST:-}" ]; then # Bagimsiz dunya testi: sprint yok, TruvaBench'teki WorldTest gercek zamanda olcer
+  for b in $(seq 0 $((${BOTS:-0}/2-1))); do echo "execute in ${SLOWWORLD} run tp Bot$b 8 -60 8"; done >&3
+  waitfor 'DUNYA TPS' 1 140 || { echo "DUNYA TESTI BITMEDI"; "$(dirname "$JAVA")/jstack" $PID > stack.txt; }
+  echo stop >&3; exec 3>&-; for _ in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 0.5; done; kill $PID 2>/dev/null && echo "KAPANMADI"; trap - EXIT
+  [ -n "${BOTS:-}" ] && { wait $BP; tail -2 bots.log; }
+  echo "== $TAG"; grep -E 'DUNYA|HATA' out.log | cut -c1-900; grep -E 'ERROR|Exception' out.log | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-220 | sort | uniq -c | sort -rn | head -8; exit 0
+fi
 cpu() { awk '{print $14+$15}' /proc/$PID/stat; }
 echo "tick sprint $WARM" >&3; waitfor 'Sprint completed' 1 500 || { echo "isinma bitmedi"; exit 1; }
 [ -n "${JFR:-}" ] && "$(dirname "$JAVA")/jcmd" $PID JFR.start name=b settings=profile filename="$D/rec.jfr" >/dev/null

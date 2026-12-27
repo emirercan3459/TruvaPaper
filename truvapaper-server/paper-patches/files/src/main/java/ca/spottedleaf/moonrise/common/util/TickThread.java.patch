@@ -1,0 +1,10 @@
+--- a/src/main/java/ca/spottedleaf/moonrise/common/util/TickThread.java
++++ b/src/main/java/ca/spottedleaf/moonrise/common/util/TickThread.java
+@@ -250,6 +_,7 @@
+     // This is an additional method to check if the tick thread is bound to a specific world because, by default, Paper's isTickThread methods do not provide this information
+     // Because we only tick worlds in parallel (instead of regions), we can use this for our checks
+     public static boolean isTickThreadFor(final Level world) {
++        if (net.truva.truvapaper.world.WorldThreads.active() && isTickThread()) return net.truva.truvapaper.world.WorldThreads.owns(world); // TruvaPaper - do not wait for slow worlds
+         if (Thread.currentThread() instanceof ServerLevelTickThread serverLevelTickThread) {
+             return serverLevelTickThread.currentTickingServerLevel == world;
+         }

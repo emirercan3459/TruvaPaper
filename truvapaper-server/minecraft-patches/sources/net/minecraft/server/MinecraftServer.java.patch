@@ -1,0 +1,155 @@
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -524,6 +_,7 @@
+         // Leaf end - SparklyPaper - parallel world ticking - only mid-tick the level for the current thread
+         boolean executed = false;
+         for (final ServerLevel world : this.getAllLevels()) {
++            if (net.truva.truvapaper.world.WorldThreads.busy(world)) continue; // TruvaPaper
+             executed |= this.pwt$tickLevelMidTickTasks(world); // Leaf end - SparklyPaper - parallel world ticking - extracts method
+         }
+ 
+@@ -1068,6 +_,7 @@
+     // CraftBukkit end
+ 
+     protected void stopServer() {
++        net.truva.truvapaper.world.WorldThreads.stop(this); // TruvaPaper
+         if (Thread.currentThread() == this.serverThread) this.executeAllRecentInternalTasks(); // Paper - execute tasks on stop
+         // CraftBukkit start - prevent double stopping on multiple threads
+         synchronized (this.stopLock) {
+@@ -1274,6 +_,7 @@
+         profiler.popPush("moonrise:run_all_chunk");
+         // Paper start - rewrite chunk system
+         for (final ServerLevel world : this.getAllLevels()) {
++            if (net.truva.truvapaper.world.WorldThreads.busy(world)) continue; // TruvaPaper
+             profiler.push(world.toString() + " " + world.dimension().identifier()); // keep same formatting from regular tick, see tickChildren
+ 
+             // note: legacy tasks may expect a distance manager update
+@@ -1322,7 +_,7 @@
+                 // wait for unpark or deadline
+                 final long toWait = deadline - now;
+                 if (toWait > 0L) {
+-                    LockSupport.parkNanos("waiting for tick or tasks", toWait);
++                    net.truva.truvapaper.world.WorldThreads.park(this, "waiting for tick or tasks", toWait); // TruvaPaper
+                     if (isLoggingEnabled) {
+                         this.idleTimeNanos += Util.getNanos() - now;
+                     }
+@@ -1617,6 +_,7 @@
+         boolean ret = false; // Paper - force execution of all worlds, do not just bias the first
+         if (this.tickRateManager.isSprinting() || this.shouldRunAllTasks() || this.haveTime()) {
+             for (ServerLevel level : this.getAllLevels()) {
++                if (net.truva.truvapaper.world.WorldThreads.busy(level)) continue; // TruvaPaper
+                 if (level.getChunkSource().pollTask()) {
+                     ret = true; // Paper - force execution of all worlds, do not just bias the first
+                 }
+@@ -1738,7 +_,7 @@
+                 this.saveGlobalData(false);
+             }
+             for (final ServerLevel level : this.getAllLevels()) {
+-                if (level.paperConfig().chunks.autoSaveInterval.value() > 0) {
++                if (level.paperConfig().chunks.autoSaveInterval.value() > 0 && !net.truva.truvapaper.world.WorldThreads.busy(level)) { // TruvaPaper
+                     level.saveIncrementally(fullSave);
+                 }
+             }
+@@ -1771,6 +_,10 @@
+         ProfilerFiller profiler = Profiler.get();
+         profiler.push("tick");
+         this.tickFrame.start();
++        // TruvaPaper start - do not wait for slow worlds
++        net.truva.truvapaper.world.WorldThreads.start(this);
++        if (net.truva.truvapaper.world.WorldThreads.active()) net.truva.truvapaper.world.WorldThreads.collect(this);
++        // TruvaPaper end
+         // Paper - improve tick loop - moved into runAllTasksAtTickStart
+         this.runAllTasksAtTickStart(); // Paper - improve tick loop
+         long tickProperStart = System.nanoTime(); // Gale - YAPFA - last tick time
+@@ -1885,6 +_,39 @@
+     }
+     // Leaf end - SparklyPaper - parallel world ticking - move level ticking logic out for branch convergence
+ 
++    // TruvaPaper start - do not wait for slow worlds
++    private void truvapaper$tickLevels(final BooleanSupplier haveTime) {
++        for (final ServerLevel level : this.getAllLevels()) {
++            if (net.truva.truvapaper.world.WorldThreads.busy(level)) {
++                continue; // Keeps working on its previous tick
++            }
++            level.hasPhysicsEvent = org.bukkit.event.block.BlockPhysicsEvent.getHandlerList().getRegisteredListeners().length > 0;
++            level.hasEntityMoveEvent = io.papermc.paper.event.entity.EntityMoveEvent.getHandlerList().getRegisteredListeners().length > 0;
++            level.hasRidableMoveEvent = org.purpurmc.purpur.event.entity.RidableMoveEvent.getHandlerList().getRegisteredListeners().length > 0;
++            level.updateLagCompensationTick();
++            final boolean skipHopperEvents = level.paperConfig().hopper.disableMoveEvent || org.bukkit.event.inventory.InventoryMoveItemEvent.getHandlerList().getRegisteredListeners().length == 0;
++            level.truvapaper$ticking = level.tickExecutor.submit(() -> {
++                this.serverLevelTickingSemaphore.acquire();
++                try {
++                    final ca.spottedleaf.moonrise.common.util.TickThread.ServerLevelTickThread thread = (ca.spottedleaf.moonrise.common.util.TickThread.ServerLevelTickThread) Thread.currentThread();
++                    thread.currentTickingServerLevel = level;
++                    thread.skipHopperEvents = skipHopperEvents;
++                    net.truva.truvapaper.world.WorldThreads.begin(level);
++                    try {
++                        this.tickLevel(level, haveTime);
++                    } finally {
++                        net.truva.truvapaper.world.WorldThreads.end(level);
++                    }
++                } finally {
++                    this.serverLevelTickingSemaphore.release();
++                }
++                return null;
++            });
++        }
++        net.truva.truvapaper.world.WorldThreads.await(this);
++    }
++    // TruvaPaper end
++
+     protected void tickChildren(final BooleanSupplier haveTime) {
+         ProfilerFiller profiler = Profiler.get();
+         this.getPlayerList().getPlayers().forEach(playerx -> playerx.connection.suspendFlushing());
+@@ -1895,6 +_,7 @@
+             if (scheduler.isRetired()) {
+                 continue;
+             }
++            if (net.truva.truvapaper.world.WorldThreads.busy(scheduler.entity.getHandleRaw().level())) continue; // TruvaPaper
+ 
+             scheduler.executeTick();
+         }
+@@ -1912,6 +_,7 @@
+                 this.clockManager.tick();
+             } else {
+                 for (ServerLevel level : this.getAllLevels()) {
++                    if (net.truva.truvapaper.world.WorldThreads.busy(level)) continue; // TruvaPaper
+                     level.clockManager().tick();
+                 }
+             }
+@@ -1934,6 +_,11 @@
+         profiler.push("levels");
+         this.updateEffectiveRespawnData();
+ 
++        // TruvaPaper start - do not wait for slow worlds
++        if (net.truva.truvapaper.world.WorldThreads.active()) {
++            this.truvapaper$tickLevels(haveTime);
++        } else {
++        // TruvaPaper end
+         this.isIteratingOverLevels = true; // Paper - Throw exception on world create while being ticked
+         // Leaf start - SparklyPaper - parallel world ticking
+         final boolean parallelWorldTicking = org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled; // Leaf - Avoid allocating world tick queue without PWT
+@@ -1986,6 +_,7 @@
+         // Leaf end - SparklyPaper - parallel world ticking
+         this.pwt$submitOrder.clear(); // Leaf - SparklyPaper - parallel world ticking - Submit heaviest worlds first when worlds exceed PWT threads
+         this.isIteratingOverLevels = false; // Paper - Throw exception on world create while being ticked
++        } // TruvaPaper
+ 
+         if (org.dreeam.leaf.config.modules.async.MultithreadedTracker.enabled) { for (ServerLevel world : getAllLevels()) { world.leaf$asyncTracker.onTickEnd(); } } // Leaf - Multithreaded tracker
+ 
+@@ -2011,6 +_,7 @@
+         profiler.popPush("send chunks");
+ 
+         for (ServerPlayer player : this.playerList.getPlayers()) {
++            if (!net.truva.truvapaper.world.WorldThreads.busy(player.level())) // TruvaPaper
+             player.connection.chunkSender.sendNextChunks(player);
+             player.connection.resumeFlushing();
+         }
+@@ -2076,6 +_,7 @@
+     }
+ 
+     public void removeLevel(ServerLevel level) {
++        net.truva.truvapaper.world.WorldThreads.collect(level); // TruvaPaper
+         Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
+         Map<ResourceKey<Level>, ServerLevel> newLevels = Maps.newLinkedHashMap(oldLevels);
+         newLevels.remove(level.dimension());

@@ -1,0 +1,20 @@
+--- a/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java
++++ b/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java
+@@ -44,6 +_,17 @@
+             throw new IllegalStateException(event.getEventName() + " may only be triggered synchronously.");
+         }
+ 
++        // TruvaPaper start - plugins see one thread, even if the event comes from the thread of a world
++        if (net.truva.truvapaper.world.WorldThreads.active() && !event.isAsynchronous() && !net.truva.truvapaper.world.WorldGate.insidePlugins()
++            && Thread.currentThread() instanceof ca.spottedleaf.moonrise.common.util.TickThread.ServerLevelTickThread thread && thread.currentTickingServerLevel != null) {
++            net.truva.truvapaper.world.WorldThreads.callEvent(thread.currentTickingServerLevel, () -> this.truvapaper$callListeners(event, listeners));
++            return;
++        }
++        this.truvapaper$callListeners(event, listeners);
++    }
++
++    private void truvapaper$callListeners(final Event event, final RegisteredListener[] listeners) {
++        // TruvaPaper end
+         for (RegisteredListener registration : listeners) {
+             if (!registration.getPlugin().isEnabled()) {
+                 continue;

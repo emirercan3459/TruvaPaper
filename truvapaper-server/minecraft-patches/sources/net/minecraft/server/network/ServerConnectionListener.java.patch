@@ -1,0 +1,10 @@
+--- a/net/minecraft/server/network/ServerConnectionListener.java
++++ b/net/minecraft/server/network/ServerConnectionListener.java
+@@ -255,6 +_,7 @@
+ 
+             while (iterator.hasNext()) {
+                 Connection connection = iterator.next();
++                if (net.truva.truvapaper.world.WorldThreads.busy(connection)) continue; // TruvaPaper - its world is still ticking
+                 if (!connection.isConnecting()) {
+                     if (connection.isConnected()) {
+                         // Paper start - Force kill connection ticking

@@ -6,7 +6,7 @@ import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Prototype of the translation layer between Bukkit plugins and worlds that tick on their own threads. Not connected to the server yet.
+ * Prototype of the translation layer between Bukkit plugins and worlds that tick on their own threads. {@link WorldThreads} connects it to the server.
  *
  * <p>Rules:
  * <ol>
@@ -32,8 +32,33 @@ public final class WorldGate {
     private volatile Thread owner;
     private boolean wanted;
 
+    /** Runs on the new owner every time a thread takes the world. */
+    private final Runnable moved;
+
     public WorldGate(final String name) {
+        this(name, () -> {});
+    }
+
+    public WorldGate(final String name, final Runnable moved) {
         this.name = name;
+        this.moved = moved;
+    }
+
+    /** @return true if this thread runs plugin code, that means it may take worlds */
+    public static boolean insidePlugins() {
+        return INSIDE.get();
+    }
+
+    /** Main thread: everything until {@link #unlockPlugins} counts as plugin code. */
+    public static void lockPlugins() {
+        PLUGINS.lock();
+        INSIDE.set(true);
+    }
+
+    public static void unlockPlugins() {
+        INSIDE.set(false);
+        giveBack();
+        PLUGINS.unlock();
     }
 
     public boolean isOwner() {
@@ -121,6 +146,7 @@ public final class WorldGate {
                 this.wanted = false;
             }
             this.owner = Thread.currentThread();
+            this.moved.run();
         } finally {
             this.state.unlock();
         }
