@@ -48,6 +48,8 @@ public final class TruvaConfig {
         add("flatBiome", "true", "Çevrede tek biyom varsa en yakın biyom hücresini arama");
         add("rollFirst", "true", "Ekin önce zar atsın, büyüyemeyecekse çevresindeki bloklara bakmasın");
         add("reuseSpawnCallbacks", "true", "Mob doğurmada her chunk için yeni nesne üretme");
+        add("sameAttributes", "true", "Varlık özelliklerini (kazma hızı, saldırı gücü...) yalnızca gerçekten değiştiyse gönder. Eşyanın canı veya sayacı değişince aynı değerler yeniden gidiyordu");
+        add("triggerIndex", "true", "Envanter değişince yalnızca o eşyayla ilgili ilerlemelere bak");
         add("minimalItems", "false", "Oyuncuların elindeki ve üstündeki eşyaları diğer oyunculara yalnızca görünen kısmıyla gönder, görünen kısım değişmediyse hiç gönderme. Oyuncunun kendi envanteri değişmez");
         add("minimalItems.keep", net.truva.truvapaper.network.MinimalItemsStandard.KEEP, "minimalItems: gönderilecek parçalar. Bir eklenti veya kaynak paketi başka parçaya bakıyorsa ekle: lore, damage, enchantments, count (adet), custom_data (bütün eklenti verisi), custom_data/itemsadder (yalnızca o anahtar)");
         add("fairRegions", "false", "DENEYSEL: sunucu yetişemeyince ağır bölgeyi (örneğin farmı çok büyük ada) yavaşlat, diğerleri 20 TPS kalsın. parallel-world-ticking ile birlikte çalışmaz");

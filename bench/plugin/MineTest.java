@@ -16,15 +16,15 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
- * -Dbench.mine=n: gercekci box madeni. Herkes ayni 30x30x30 madenin ustunde, n tick'te bir yakinindan blok kirar; blok envantere girer,
- * kazmanin sayaci artar, maden -Dbench.mine.reset tick'te bir yenilenir (varsayilan 600). Envanterde yalnizca iki yigin kalir.
+ * -Dbench.mine=n: gercekci box madeni. Herkes ayni 22x12x22 madenin ustunde, n tick'te bir yakinindan blok kirar; blok envantere girer,
+ * kazmanin sayaci artar, maden -Dbench.mine.reset tick'te bir yenilenir (varsayilan 1200). Envanterde yalnizca iki yigin kalir.
  */
 final class MineTest implements Listener {
-    static final int SIZE = 30, X = 40, Y = -59, Z = 40;
+    static final int SIZE = 22, HEIGHT = 12, X = 40, Y = -59, Z = 40; // sunucudaki madenler gibi
     private static final Material[] ORES = {Material.STONE, Material.STONE, Material.STONE, Material.COAL_ORE, Material.IRON_ORE, Material.DIAMOND_ORE};
     private final TruvaBench plugin;
     private final java.util.Random random = new java.util.Random(7);
-    private final int reset = Integer.getInteger("bench.mine.reset", 600);
+    private final int reset = Integer.getInteger("bench.mine.reset", 1200);
     private int tick;
     private long broken, resetNanos, resets, longest;
 
@@ -41,7 +41,7 @@ final class MineTest implements Listener {
         if (this.tick++ % this.reset == 0) this.fill(world);
         int index = 0;
         for (final Player player : Bukkit.getOnlinePlayers()) {
-            final Location at = new Location(world, X + 2.5 + index % 7 * 4, Y + SIZE + 1, Z + 2.5 + index / 7 % 7 * 4);
+            final Location at = new Location(world, X + 2.5 + index % 7 * 3, Y + HEIGHT + 1, Z + 2.5 + index / 7 % 7 * 3);
             index++;
             if (player.getLocation().distanceSquared(at) > 25) {
                 player.setGameMode(GameMode.SURVIVAL); player.setAllowFlight(true); player.setFlying(true); player.teleport(at);
@@ -50,7 +50,7 @@ final class MineTest implements Listener {
             }
             if ((this.tick + index) % Integer.getInteger("bench.mine") != 0) continue;
             final int x = clamp(at.getBlockX() + this.random.nextInt(9) - 4 - X), z = clamp(at.getBlockZ() + this.random.nextInt(9) - 4 - Z);
-            for (int y = SIZE - 1; y >= 0; y--) {
+            for (int y = HEIGHT - 1; y >= 0; y--) {
                 final Block block = world.getBlockAt(X + x, Y + y, Z + z);
                 if (!block.isEmpty()) { player.breakBlock(block); break; }
             }
@@ -61,7 +61,7 @@ final class MineTest implements Listener {
 
     private void fill(final World world) {
         final long start = System.nanoTime();
-        for (int x = 0; x < SIZE; x++) for (int z = 0; z < SIZE; z++) for (int y = 0; y < SIZE; y++) world.getBlockAt(X + x, Y + y, Z + z).setType(ORES[this.random.nextInt(ORES.length)], false);
+        for (int x = 0; x < SIZE; x++) for (int z = 0; z < SIZE; z++) for (int y = 0; y < HEIGHT; y++) world.getBlockAt(X + x, Y + y, Z + z).setType(ORES[this.random.nextInt(ORES.length)], false);
         final long time = System.nanoTime() - start;
         this.resetNanos += time; this.longest = Math.max(this.longest, time); this.resets++;
     }
@@ -70,6 +70,7 @@ final class MineTest implements Listener {
     public void onBreak(final BlockBreakEvent event) {
         final Player player = event.getPlayer();
         event.setDropItems(false);
+        if (!Boolean.getBoolean("bench.mine.xp")) event.setExpToDrop(0); // kureler toplanmadigi icin birikir
         final ItemStack pick = player.getInventory().getItemInMainHand();
         for (final ItemStack drop : event.getBlock().getDrops(pick, player)) if (!player.getInventory().addItem(drop).isEmpty()) { for (int i = 1; i < 36; i++) player.getInventory().setItem(i, null); }
         final ItemMeta meta = pick.getItemMeta();

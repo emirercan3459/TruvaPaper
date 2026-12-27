@@ -1,0 +1,62 @@
+--- a/net/minecraft/world/entity/ai/attributes/AttributeMap.java
++++ b/net/minecraft/world/entity/ai/attributes/AttributeMap.java
+@@ -55,8 +_,25 @@
+         }
+         it.unimi.dsi.fastutil.objects.ReferenceArraySet<AttributeInstance> clone = it.unimi.dsi.fastutil.objects.ReferenceArraySet.ofUnchecked(attributesToSync.toArray(EMPTY_ATTRIBUTE_INSTANCE));
+         this.attributesToSync.clear();
++        // TruvaPaper start - send attributes only if they changed
++        if (net.truva.truvapaper.util.Flags.SAME_ATTRIBUTES) {
++            final boolean force = this.truvapaper$force;
++            this.truvapaper$force = false;
++            clone.removeIf(instance -> instance != null && !this.truvapaper$needsSync(instance, force));
++        }
++        // TruvaPaper end
+         return clone;
+     }
++
++    // TruvaPaper start - send attributes only if they changed
++    /** Set when a player got the values while a change was still waiting: what the others know no longer tells what this one knows. */
++    private volatile boolean truvapaper$force;
++
++    private boolean truvapaper$needsSync(final AttributeInstance instance, final boolean force) {
++        // Players may see a scaled health instead of this one
++        return instance.truvapaper$needsSync(force) || instance.getAttribute() == Attributes.MAX_HEALTH;
++    }
++    // TruvaPaper end
+ 
+     @Deprecated
+     public Set<AttributeInstance> getAttributesToUpdate() {
+@@ -81,10 +_,25 @@
+     public int[] getAttributesToSyncIds() {
+         int[] clone = ((org.dreeam.leaf.util.map.AttributeInstanceSet) attributesToSync).inner.toIntArray();
+         this.attributesToSync.clear();
++        // TruvaPaper start - send attributes only if they changed
++        if (net.truva.truvapaper.util.Flags.SAME_ATTRIBUTES && clone.length != 0) {
++            final boolean force = this.truvapaper$force;
++            this.truvapaper$force = false;
++            int kept = 0;
++            for (final int id : clone) {
++                final AttributeInstance instance = ((org.dreeam.leaf.util.map.AttributeInstanceArrayMap) this.attributes).getInstance(id);
++                if (instance == null || this.truvapaper$needsSync(instance, force)) {
++                    clone[kept++] = id;
++                }
++            }
++            return kept == clone.length ? clone : java.util.Arrays.copyOf(clone, kept);
++        }
++        // TruvaPaper end
+         return clone;
+     }
+ 
+     public Collection<AttributeInstance> getSyncableAttributes() {
++        if (!this.attributesToSync.isEmpty()) this.truvapaper$force = true; // TruvaPaper
+         List<AttributeInstance> list = new ArrayList<>(this.attributes.size());
+         for (AttributeInstance instance : this.attributes.values()) {
+             if (instance.getAttribute().value().isClientSyncable() && (entity == null || entity.shouldSendAttribute(instance.getAttribute().value()))) { // Purpur - Ridables
+@@ -95,6 +_,7 @@
+     }
+ 
+     public List<net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot> getSyncableAttributesPacket() {
++        if (!this.attributesToSync.isEmpty()) this.truvapaper$force = true; // TruvaPaper
+         List<net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot> list = new ArrayList<>(attributes.size());
+         if (attributes instanceof org.dreeam.leaf.util.map.AttributeInstanceArrayMap map) {
+             for (AttributeInstance instance : map.elements()) {

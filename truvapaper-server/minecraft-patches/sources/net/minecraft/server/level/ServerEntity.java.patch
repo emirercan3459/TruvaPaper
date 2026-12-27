@@ -32,6 +32,14 @@
              if (cancelled) {
                  return;
              } // Leaf - Multithreaded tracker - diff on change
+@@ -401,6 +_,7 @@
+                 }
+                 // CraftBukkit end
+                 broadcast.accept(new ClientboundUpdateAttributesPacket(this.entity.getId(), attributes));
++                if (this.truvapaper$ledger != null) this.truvapaper$ledger.paired(player, attributes); // TruvaPaper
+             }
+         }
+ 
 @@ -410,7 +_,7 @@
              for (EquipmentSlot slot : EquipmentSlot.VALUES_ARRAY) { // Gale - JettPack - reduce array allocations
                  ItemStack itemStack = livingEntity.getItemBySlot(slot);
@@ -41,3 +49,22 @@
                  }
              }
  
+@@ -454,6 +_,8 @@
+     }
+ 
+     // Leaf - Multithreaded tracker - diff on change
++    private final net.truva.truvapaper.network.@Nullable AttributeLedger truvapaper$ledger = net.truva.truvapaper.util.Flags.SAME_ATTRIBUTES_VERIFY == null ? null : new net.truva.truvapaper.network.AttributeLedger(); // TruvaPaper
++
+     private void sendDirtyEntityData() {
+         SynchedEntityData entityData = this.entity.getEntityData();
+         List<SynchedEntityData.DataValue<?>> packedValues = entityData.packDirty();
+@@ -473,7 +_,9 @@
+                 }
+                 // CraftBukkit end
+                 this.synchronizer.sendToTrackingPlayersAndSelf(new ClientboundUpdateAttributesPacket(this.entity.getId(), attributes));
++                if (this.truvapaper$ledger != null) this.truvapaper$ledger.sent(livingEntity, attributes); // TruvaPaper
+             }
++            if (this.truvapaper$ledger != null) this.truvapaper$ledger.check(livingEntity); // TruvaPaper
+ 
+             //attributes.clear(); // Leaf - optimize attribute
+         }

@@ -1,0 +1,50 @@
+--- a/net/minecraft/server/PlayerAdvancements.java
++++ b/net/minecraft/server/PlayerAdvancements.java
+@@ -82,6 +_,7 @@
+ 
+     public void clearTriggers() {
+         this.activeTriggers.clear();
++        this.truvapaper$byItem.clear(); // TruvaPaper
+     }
+ 
+     public void reload(final ServerAdvancementManager manager) {
+@@ -356,9 +_,31 @@
+     }
+ 
+     private <T extends CriterionTriggerInstance> void addListener(final Criterion<T> typeAndInstance, final PlayerAdvancements.TriggerInstanceKey criterion) {
++        this.truvapaper$byItem.clear(); // TruvaPaper
+         this.getOrCreateTriggerMapForType(typeAndInstance.trigger()).put(criterion, typeAndInstance.triggerInstance());
+     }
+ 
++    // TruvaPaper start - look only at the advancements an item can matter for
++    private final Map<net.minecraft.world.item.Item, Map<PlayerAdvancements.TriggerInstanceKey, net.minecraft.advancements.triggers.InventoryChangeTrigger.TriggerInstance>> truvapaper$byItem = new it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap<>();
++
++    public Map<PlayerAdvancements.TriggerInstanceKey, net.minecraft.advancements.triggers.InventoryChangeTrigger.TriggerInstance> truvapaper$forItem(
++        final net.minecraft.world.item.ItemStack item, final Map<PlayerAdvancements.TriggerInstanceKey, net.minecraft.advancements.triggers.InventoryChangeTrigger.TriggerInstance> all
++    ) {
++        Map<PlayerAdvancements.TriggerInstanceKey, net.minecraft.advancements.triggers.InventoryChangeTrigger.TriggerInstance> found = this.truvapaper$byItem.get(item.getItem());
++        if (found == null) {
++            final Map<PlayerAdvancements.TriggerInstanceKey, net.minecraft.advancements.triggers.InventoryChangeTrigger.TriggerInstance> candidates = new it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap<>();
++            all.forEach((key, listener) -> {
++                if (listener.truvapaper$mayMatch(item)) {
++                    candidates.put(key, listener);
++                }
++            });
++            found = candidates.isEmpty() ? Map.of() : candidates;
++            this.truvapaper$byItem.put(item.getItem(), found);
++        }
++        return found;
++    }
++    // TruvaPaper end
++
+     public <T extends CriterionTriggerInstance> @Nullable Map<PlayerAdvancements.TriggerInstanceKey, T> getTriggerMapForType(final CriterionTrigger<T> type) {
+         return (Map<PlayerAdvancements.TriggerInstanceKey, T>)this.activeTriggers.get(type);
+     }
+@@ -367,6 +_,7 @@
+         Map<PlayerAdvancements.TriggerInstanceKey, T> map = this.getTriggerMapForType(type);
+         if (map != null) {
+             map.remove(criterion);
++            this.truvapaper$byItem.clear(); // TruvaPaper
+             if (map.isEmpty()) {
+                 this.activeTriggers.remove(type);
+             }

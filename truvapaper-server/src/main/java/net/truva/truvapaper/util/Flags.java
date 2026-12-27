@@ -34,6 +34,15 @@ public final class Flags {
     /** Mob spawning makes its callbacks once per tick, not for every chunk and kind of mob. */
     public static final boolean REUSE_SPAWN_CALLBACKS = on("reuseSpawnCallbacks");
 
+    /** Attributes of an entity are sent only if they differ from what players already know. Changing an item takes them off and puts the same back. */
+    public static final boolean SAME_ATTRIBUTES = on("sameAttributes");
+    /** -Dtruvapaper.sameAttributes.verify=true remembers what every viewer was told and compares it with the truth. */
+    public static final Verify SAME_ATTRIBUTES_VERIFY = Boolean.getBoolean("truvapaper.sameAttributes.verify") ? new Verify("same attributes") : null;
+    /** A changed inventory slot asks only the advancements that this kind of item can matter for. */
+    public static final boolean TRIGGER_INDEX = on("triggerIndex");
+    /** -Dtruvapaper.triggerIndex.verify=true asks all of them and checks that nothing is missed. */
+    public static final Verify TRIGGER_INDEX_VERIFY = Boolean.getBoolean("truvapaper.triggerIndex.verify") ? new Verify("trigger index") : null;
+
     private Flags() {}
 
     private static boolean on(final String name) {

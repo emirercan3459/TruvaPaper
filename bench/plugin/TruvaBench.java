@@ -46,6 +46,13 @@ public final class TruvaBench extends JavaPlugin implements Listener {
         final Player player = players.get(this.random.nextInt(players.size()));
         final List<Entity> entities = player.getWorld().getEntities();
         final Entity entity = entities.get(this.random.nextInt(entities.size()));
+        if (entity instanceof final org.bukkit.entity.LivingEntity living) { // ozellikler: gercek degisiklik, geri alma, ayni tick'te ikisi
+            final var speed = living.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED);
+            final double base = speed.getBaseValue();
+            speed.setBaseValue(base * 1.5);
+            if (this.random.nextBoolean()) speed.setBaseValue(base);
+            living.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 1 + this.random.nextInt(20), 1));
+        }
         switch (this.random.nextInt(10)) {
             case 0, 1 -> player.hideEntity(this, entity);
             case 2, 3 -> { if (this.random.nextBoolean()) player.showEntity(this, entity); else entities.forEach(e -> player.showEntity(this, e)); }

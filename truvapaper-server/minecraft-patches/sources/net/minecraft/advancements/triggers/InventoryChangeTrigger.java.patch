@@ -1,0 +1,49 @@
+--- a/net/minecraft/advancements/triggers/InventoryChangeTrigger.java
++++ b/net/minecraft/advancements/triggers/InventoryChangeTrigger.java
+@@ -30,6 +_,15 @@
+             return;
+         }
+         // Leaf end - skip slot scan when nobody has a pending InventoryChangeTrigger listener
++        // TruvaPaper start - look only at the advancements an item can matter for
++        final java.util.Map<net.minecraft.server.PlayerAdvancements.TriggerInstanceKey, InventoryChangeTrigger.TriggerInstance> all = listeners;
++        if (net.truva.truvapaper.util.Flags.TRIGGER_INDEX) {
++            listeners = player.getAdvancements().truvapaper$forItem(changedItem, all);
++            if (listeners.isEmpty() && net.truva.truvapaper.util.Flags.TRIGGER_INDEX_VERIFY == null) {
++                return;
++            }
++        }
++        // TruvaPaper end
+ 
+         int slotsFull = 0;
+         int slotsEmpty = 0;
+@@ -47,6 +_,13 @@
+             }
+         }
+ 
++        // TruvaPaper start
++        if (net.truva.truvapaper.util.Flags.TRIGGER_INDEX && net.truva.truvapaper.util.Flags.TRIGGER_INDEX_VERIFY != null) {
++            for (final java.util.Map.Entry<net.minecraft.server.PlayerAdvancements.TriggerInstanceKey, InventoryChangeTrigger.TriggerInstance> entry : all.entrySet()) {
++                net.truva.truvapaper.util.Flags.TRIGGER_INDEX_VERIFY.check(listeners.get(entry.getKey()) == entry.getValue() || !entry.getValue().matches(inventory, changedItem, slotsFull, slotsEmpty, slotsOccupied), entry.getKey());
++            }
++        }
++        // TruvaPaper end
+         this.trigger(player, inventory, changedItem, slotsFull, slotsEmpty, slotsOccupied, listeners);  // Leaf - skip slot scan when nobody has a pending InventoryChangeTrigger listener
+     }
+ 
+@@ -98,6 +_,16 @@
+ 
+             return hasItems(predicates);
+         }
++
++        // TruvaPaper start
++        /** False if no stack of this kind of item can ever match. */
++        public boolean truvapaper$mayMatch(final ItemStack changedItem) {
++            if (this.items.size() != 1) {
++                return true;
++            }
++            return !changedItem.isEmpty() && (this.items.get(0).items().isEmpty() || changedItem.is(this.items.get(0).items().get()));
++        }
++        // TruvaPaper end
+ 
+         public boolean matches(final Inventory inventory, final ItemStack changedItem, final int slotsFull, final int slotsEmpty, final int slotsOccupied) {
+             if (!this.slots.matches(slotsFull, slotsEmpty, slotsOccupied)) {
