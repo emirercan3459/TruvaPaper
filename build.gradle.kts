@@ -1,0 +1,72 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
+
+plugins {
+    id("io.papermc.paperweight.patcher") version "2.0.0-beta.24" // Leaf ile ayni surum olmali
+}
+
+paperweight {
+    upstreams.register("leaf") {
+        repo = github("Winds-Studio", "Leaf")
+        ref = providers.gradleProperty("leafRef")
+
+        patchFile {
+            path = "leaf-server/build.gradle.kts"
+            outputFile = file("truvapaper-server/build.gradle.kts")
+            patchFile = file("truvapaper-server/build.gradle.kts.patch")
+        }
+        patchFile {
+            path = "leaf-api/build.gradle.kts"
+            outputFile = file("truvapaper-api/build.gradle.kts")
+            patchFile = file("truvapaper-api/build.gradle.kts.patch")
+        }
+        patchRepo("paperApi") {
+            upstreamPath = "paper-api"
+            patchesDir = file("truvapaper-api/paper-patches")
+            outputDir = file("paper-api")
+        }
+        patchDir("leafApi") {
+            upstreamPath = "leaf-api"
+            excludes = listOf("build.gradle.kts", "build.gradle.kts.patch", "paper-patches")
+            patchesDir = file("truvapaper-api/leaf-patches")
+            outputDir = file("leaf-api")
+        }
+    }
+}
+
+subprojects {
+    apply(plugin = "java-library")
+    apply(plugin = "maven-publish")
+
+    extensions.configure<JavaPluginExtension> {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(25)
+        }
+    }
+
+    repositories {
+        mavenCentral()
+        maven("https://repo.papermc.io/repository/maven-public/")
+        maven("https://maven.leafmc.one/snapshots/")
+    }
+
+    tasks.withType<JavaCompile>().configureEach {
+        options.encoding = Charsets.UTF_8.name()
+        options.release = 25
+        options.isFork = true
+        options.compilerArgs.addAll(listOf("-Xlint:-deprecation", "-Xlint:-removal"))
+    }
+    tasks.withType<Javadoc>().configureEach {
+        options.encoding = Charsets.UTF_8.name()
+    }
+    tasks.withType<ProcessResources>().configureEach {
+        filteringCharset = Charsets.UTF_8.name()
+    }
+    tasks.withType<Test>().configureEach {
+        testLogging {
+            showStackTraces = true
+            exceptionFormat = TestExceptionFormat.FULL
+            events(TestLogEvent.STANDARD_OUT)
+        }
+    }
+}

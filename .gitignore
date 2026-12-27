@@ -1,0 +1,16 @@
+.gradle
+build
+/run
+/.idea
+*.iml
+.kotlin
+
+# paperweight tarafindan uretilir, elle commit edilmez
+/truvapaper-server/build.gradle.kts
+/truvapaper-server/src/minecraft
+/truvapaper-api/build.gradle.kts
+/paper-server
+/paper-api
+/paper-api-generator
+/leaf-server
+/leaf-api
