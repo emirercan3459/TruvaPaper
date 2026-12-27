@@ -12,7 +12,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Test eklentisi. -Dbench.visibility=true: gorunurlugu her yoldan degistirir. -Dbench.hopper=true: hopper olayini dinler. -Dbench.snapshot=true: SnapshotTest. -Dbench.worlds=true: WorldTest. */
+/** Test eklentisi. -Dbench.visibility=true: gorunurlugu her yoldan degistirir. -Dbench.hopper=true: hopper olayini dinler. -Dbench.snapshot=true: SnapshotTest. -Dbench.worlds=true: WorldTest. -Dbench.piston=true: PistonTest. */
 public final class TruvaBench extends JavaPlugin implements Listener {
     private final Random random = new Random(42);
     private long moves;
@@ -20,10 +20,16 @@ public final class TruvaBench extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         if (Boolean.getBoolean("bench.hopper")) Bukkit.getPluginManager().registerEvents(this, this);
+        if (Boolean.getBoolean("bench.piston")) Bukkit.getPluginManager().registerEvents(this.piston = new PistonTest(), this);
         if (Boolean.getBoolean("bench.snapshot")) new SnapshotTest(this).start();
         if (Boolean.getBoolean("bench.worlds")) new WorldTest(this).start();
         if (Boolean.getBoolean("bench.visibility")) Bukkit.getScheduler().runTaskTimer(this, this::change, 1, 1);
     }
+
+    private PistonTest piston;
+
+    @Override
+    public void onDisable() { if (this.piston != null) this.piston.report(); }
 
     @EventHandler
     public void onMove(final InventoryMoveItemEvent event) {

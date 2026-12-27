@@ -14,6 +14,10 @@ public final class TrackerSkip {
     public static final boolean ENABLED = Boolean.parseBoolean(System.getProperty("truvapaper.trackerSkip", "true"));
     /** -Dtruvapaper.trackerSkip.verify=true always runs the full check and reports any change it makes. */
     public static final Verify VERIFY = Boolean.getBoolean("truvapaper.trackerSkip.verify") ? new Verify("tracker skip") : null;
+    /** -Dtruvapaper.trackerMovers=false: if one player moved too far, all players are checked again instead of only this one. */
+    public static final boolean MOVERS = ENABLED && Boolean.parseBoolean(System.getProperty("truvapaper.trackerMovers", "true"));
+    /** -Dtruvapaper.trackerMovers.verify=true runs the full check after every check of single players. */
+    public static final Verify MOVERS_VERIFY = Boolean.getBoolean("truvapaper.trackerMovers.verify") ? new Verify("tracker movers") : null;
     /** A full check still runs this often, for example to notice reloaded settings. */
     public static final int FULL_CHECK_INTERVAL = 100;
     /** Room for rounding errors, in blocks. */

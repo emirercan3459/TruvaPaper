@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -1106,7 +_,31 @@
+@@ -1106,7 +_,33 @@
          this.iteratingTrackerEntities = false;
      }
  
@@ -15,7 +15,9 @@
 +            final Vec3 position = player.position();
 +            // A player that was not here before is added to the lists of the chunks around, that alone triggers a check
 +            if (player.truvapaper$trackerLevel == this.level && player.truvapaper$trackerPosition != position) {
-+                max = Math.max(max, position.distanceToSqr(player.truvapaper$trackerPosition));
++                final double squared = position.distanceToSqr(player.truvapaper$trackerPosition);
++                max = Math.max(max, squared);
++                player.truvapaper$travelled += Math.sqrt(squared);
 +            }
 +            player.truvapaper$trackerPosition = position;
 +            player.truvapaper$trackerLevel = this.level;
@@ -68,7 +70,7 @@
                  super.clear();
              }
          }
-@@ -1330,7 +_,73 @@
+@@ -1330,7 +_,135 @@
              this.seenByArray = this.seenBy.toArray(EMPTY_OBJECT_ARRAY);
              seenByUpdated = false;
          }
@@ -97,15 +99,66 @@
 +        private double truvapaper$travelLimit;
 +        private Vec3 truvapaper$position = Vec3.ZERO;
 +
-+        private boolean truvapaper$isSettled(final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk chunk) {
++        /** For every player of the chunk: where {@link ServerPlayer#truvapaper$travelled} may be before this player has to be checked again. */
++        private double[] truvapaper$limits;
++        private int truvapaper$limitCount = -1;
++
++        /** Whether only distances may have changed since the last full check. */
++        private boolean truvapaper$isUnchanged(final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk chunk) {
 +            if (!this.truvapaper$checked || this.truvapaper$changed || chunk != this.lastTrackedChunk || chunk.getUpdateCount() != this.lastChunkUpdate
 +                || chunk.truvapaper$sentCount != this.truvapaper$sentCount || ChunkMap.this.truvapaper$trackerEpoch != this.truvapaper$epoch
 +                || !this.entity.getPassengers().isEmpty() || (this.entity.tickCount + this.entity.getId()) % net.truva.truvapaper.entity.TrackerSkip.FULL_CHECK_INTERVAL == 0) {
 +                return false;
 +            }
++            return true;
++        }
++
++        private double truvapaper$moved() {
 +            final Vec3 position = this.entity.position();
-+            final double moved = position == this.truvapaper$position ? 0.0 : Math.sqrt(position.distanceToSqr(this.truvapaper$position));
-+            return ChunkMap.this.truvapaper$travel + moved < this.truvapaper$travelLimit;
++            return position == this.truvapaper$position ? 0.0 : Math.sqrt(position.distanceToSqr(this.truvapaper$position));
++        }
++
++        /** Checks only the players that moved far enough. @return false if a full check is necessary */
++        private boolean truvapaper$checkMovers(final ServerPlayer[] players, final int length) {
++            if (this.truvapaper$limitCount != length) {
++                return false;
++            }
++            final double[] limits = this.truvapaper$limits;
++            final double moved = this.truvapaper$moved();
++            double slack = Double.MAX_VALUE;
++            boolean updated = false;
++            for (int i = 0; i < length; ++i) {
++                final ServerPlayer player = players[i];
++                if (player.truvapaper$travelled + moved >= limits[i]) {
++                    if (player.position() != player.truvapaper$trackerPosition) {
++                        this.truvapaper$checked = false; // moved during this tracker tick
++                        if (updated) this.seenByUpdated();
++                        return false;
++                    }
++                    updated |= this.updatePlayerMulti(player);
++                    // Distances of the entity are measured from where it was at the full check, so this part of the way may count twice
++                    limits[i] = player.truvapaper$travelled + this.truvapaper$slack(player) - moved - net.truva.truvapaper.entity.TrackerSkip.MARGIN;
++                }
++                slack = Math.min(slack, limits[i] - player.truvapaper$travelled);
++            }
++            if (updated) this.seenByUpdated();
++            this.truvapaper$travelLimit = ChunkMap.this.truvapaper$travel + slack;
++            return true;
++        }
++
++        /** How far this player is from entering or leaving the tracking range. */
++        private double truvapaper$slack(final ServerPlayer player) {
++            final Vec3 position = this.entity.position();
++            final Vec3 playerPosition = player.position();
++            final double dx = playerPosition.x - position.x;
++            final double dz = playerPosition.z - position.z;
++            final double visibleRange = Math.min(this.getEffectiveRange(), ChunkMap.this.getPlayerViewDistance(player) * 16);
++            double slack = Math.abs(Math.sqrt(dx * dx + dz * dz) - visibleRange);
++            final double rangeY = level.paperConfig().entities.trackingRangeY.enabled ? level.paperConfig().entities.trackingRangeY.get(this.entity, -1) : -1.0;
++            if (rangeY != -1.0) {
++                slack = Math.min(slack, Math.abs(Math.abs(playerPosition.y - position.y) - rangeY));
++            }
++            return slack;
 +        }
 +
 +        /** Remembers how far the closest player is from entering or leaving the tracking range. */
@@ -118,6 +171,10 @@
 +            final int range = this.getEffectiveRange();
 +            final double rangeY = level.paperConfig().entities.trackingRangeY.enabled ? level.paperConfig().entities.trackingRangeY.get(this.entity, -1) : -1.0;
 +            double slack = Double.MAX_VALUE;
++            this.truvapaper$limitCount = -1;
++            if (net.truva.truvapaper.entity.TrackerSkip.MOVERS && (this.truvapaper$limits == null || this.truvapaper$limits.length < length)) {
++                this.truvapaper$limits = new double[length + 4];
++            }
 +            for (int i = 0; i < length; ++i) {
 +                final ServerPlayer player = players[i];
 +                final Vec3 playerPosition = player.position();
@@ -127,10 +184,17 @@
 +                final double dx = playerPosition.x - position.x;
 +                final double dz = playerPosition.z - position.z;
 +                final double visibleRange = Math.min(range, ChunkMap.this.getPlayerViewDistance(player) * 16);
-+                slack = Math.min(slack, Math.abs(Math.sqrt(dx * dx + dz * dz) - visibleRange));
++                double playerSlack = Math.abs(Math.sqrt(dx * dx + dz * dz) - visibleRange);
 +                if (rangeY != -1.0) {
-+                    slack = Math.min(slack, Math.abs(Math.abs(playerPosition.y - position.y) - rangeY));
++                    playerSlack = Math.min(playerSlack, Math.abs(Math.abs(playerPosition.y - position.y) - rangeY));
 +                }
++                slack = Math.min(slack, playerSlack);
++                if (net.truva.truvapaper.entity.TrackerSkip.MOVERS) {
++                    this.truvapaper$limits[i] = player.truvapaper$travelled + playerSlack - net.truva.truvapaper.entity.TrackerSkip.MARGIN;
++                }
++            }
++            if (net.truva.truvapaper.entity.TrackerSkip.MOVERS) {
++                this.truvapaper$limitCount = length;
 +            }
 +            this.truvapaper$position = position;
 +            this.truvapaper$travelLimit = ChunkMap.this.truvapaper$travel + slack - net.truva.truvapaper.entity.TrackerSkip.MARGIN;
@@ -142,27 +206,39 @@
  
          // Paper start - optimise entity tracker
          private long lastChunkUpdate = -1L;
-@@ -1352,6 +_,13 @@
+@@ -1352,6 +_,21 @@
                  return;
              }
  
 +            // TruvaPaper start - skip tracker checks that cannot change anything
-+            final boolean settled = net.truva.truvapaper.entity.TrackerSkip.ENABLED && this.truvapaper$isSettled(chunk);
++            final boolean unchanged = net.truva.truvapaper.entity.TrackerSkip.ENABLED && this.truvapaper$isUnchanged(chunk);
++            final boolean settled = unchanged && ChunkMap.this.truvapaper$travel + this.truvapaper$moved() < this.truvapaper$travelLimit;
 +            if (settled && net.truva.truvapaper.entity.TrackerSkip.VERIFY == null) {
 +                return;
++            }
++            boolean checkedMovers = false;
++            if (!settled && unchanged && net.truva.truvapaper.entity.TrackerSkip.MOVERS) {
++                checkedMovers = this.truvapaper$checkMovers(players.getRawDataUnchecked(), players.size());
++                if (checkedMovers && net.truva.truvapaper.entity.TrackerSkip.MOVERS_VERIFY == null) {
++                    return;
++                }
 +            }
 +            this.truvapaper$changed = false;
 +            // TruvaPaper end - skip tracker checks that cannot change anything
              final long lastChunkUpdate = this.lastChunkUpdate;
              final long currChunkUpdate = chunk.getUpdateCount();
              final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk lastTrackedChunk = this.lastTrackedChunk;
-@@ -1382,6 +_,14 @@
+@@ -1382,6 +_,18 @@
                  if (removed) this.seenByUpdated();
                  // Leaf end - Multithreaded tracker
              }
 +            // TruvaPaper start - skip tracker checks that cannot change anything
 +            if (settled) {
 +                net.truva.truvapaper.entity.TrackerSkip.VERIFY.check(!this.truvapaper$changed, this.entity);
++            }
++            if (checkedMovers) {
++                net.truva.truvapaper.entity.TrackerSkip.MOVERS_VERIFY.check(!this.truvapaper$changed, this.entity);
++                return; // keep the limits of the single players, they are what is tested
 +            }
 +            if (net.truva.truvapaper.entity.TrackerSkip.ENABLED) {
 +                this.truvapaper$settle(chunk, playersRaw, playersLength);

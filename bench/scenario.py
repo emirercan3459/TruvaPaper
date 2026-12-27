@@ -103,6 +103,17 @@ elif S == "decor":
         for t, c in do: at(t, c)
     func("t", lines); tick("t"); setup.append("scoreboard objectives add bench dummy")
     check += ["execute if entity @e[type=armor_stand]", "execute if entity @e[type=item_frame]", "scoreboard players get t bench"]
+elif S == "piston":
+    # Kiziltassiz piston farmi: buyuyen blokla yuz yuze pistonlar, -Dbench.piston=true ile PistonTest buyumeyi iptal eder
+    setup += ["time set noon", "gamerule random_tick_speed 60", "fill 0 -61 0 127 -61 63 sand"]
+    for x in range(1, 64, 4): # seker kamisi: kamis, su, bos, yandan bakan piston
+        load += [f"fill {x+1} -61 0 {x+1} -61 63 water", f"fill {x} -60 0 {x} -60 63 sugar_cane", f"fill {x-1} -59 0 {x-1} -59 63 piston[facing=east]"]
+    for x in range(64, 128, 2): # kaktus: yanlari bos olmali, piston ustte
+        load += [f"setblock {x} -60 {z} cactus" for z in range(0, 64, 2)] + [f"setblock {x} -58 {z} piston[facing=down]" for z in range(0, 64, 2)]
+    for x0, stem in ((0, "melon_stem"), (64, "pumpkin_stem")):
+        load += [f"fill {x0} -61 64 {x0+63} -61 127 farmland[moisture=7]", f"fill {x0} -59 64 {x0+63} -59 127 piston[facing=down]"]
+        load += [f"fill {x} -60 64 {x} -60 127 {stem}[age=7]" for x in range(x0 + 1, x0 + 63, 3)]
+    check = ["execute if block 1 -60 5 sugar_cane", "execute if block 64 -60 0 cactus", "execute if block 1 -60 100 melon_stem", "execute if block 65 -60 100 pumpkin_stem"]
 elif S == "worlds":
     check = []
     for w in range(12):

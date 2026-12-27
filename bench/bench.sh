@@ -81,6 +81,6 @@ C1=$(cpu); G1=$(wc -l < gc.log); H1=$(heap)
 cat check.txt >&3; sleep 1; echo stop >&3; exec 3>&-; wait $PID; trap - EXIT
 [ -n "${BOTS:-}" ] && { wait $BP; tail -2 bots.log; }
 echo "== $TAG ($S)"
-sed 's/\x1b\[[0-9;]*m//g' out.log | grep -E 'Sprint completed|Test passed|Test failed|Unknown or|Incorrect|Exception|verify:|mismatch|ERROR' | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-200 | sort | uniq -c | sort -rn | head -60
+sed 's/\x1b\[[0-9;]*m//g' out.log | grep -E 'Sprint completed|Test passed|Test failed|Unknown or|Incorrect|Exception|verify:|mismatch|ERROR|PISTON TESTI' | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-200 | sort | uniq -c | sort -rn | head -60
 awk -v d=$((C1-C0)) -v t=$TICKS 'BEGIN{printf "CPU: %.2f ms/tick\n", d*10/t}'
 sed -n "$((G0+1)),${G1}p" gc.log | grep -oE 'Pause.* [0-9]+M->[0-9]+M\([0-9]+M\) [0-9.]+ms' | awk -v h=$(((H1-H0)/1024)) '{split($(NF-1),a,/M->|M\(/); ms=$NF; sub("ms","",ms); al+=a[1]-a[2]; n++; t+=ms; if(ms+0>mx)mx=ms+0} END{printf "GC: %d duraklama, toplam %.1f ms, en uzun %.1f ms, cop ~%d MB\n",n,t,mx,al+h}'

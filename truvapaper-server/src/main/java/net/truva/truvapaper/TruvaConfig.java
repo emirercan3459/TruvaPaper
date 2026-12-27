@@ -30,6 +30,7 @@ public final class TruvaConfig {
         add("fastActivation", "true", "Oyuncu çevresindeki varlıkları daha hızlı uyandır");
         add("despawnSkip", "true", "Yakınında oyuncu olan mobda silinme kontrolünü kısalt");
         add("trackerSkip", "true", "Görünürlüğü değişemeyecek varlıklarda oyuncu kontrolünü atla");
+        add("trackerMovers", "true", "Bir oyuncu hareket edince varlığı görüp görmediğini yalnızca o oyuncu için kontrol et (trackerSkip gerekir)");
         add("waypointLookup", "true", "Oyuncu konum çubuğu aramasını hızlandır");
         add("trackerBatch", "true", "Varlık paketlerini ağ thread'ine toplu ver");
         add("groupPackets", "true", "Bir varlığın o tick'teki paketlerini oyunculara tek grup olarak ver (trackerBatch gerekir)");
