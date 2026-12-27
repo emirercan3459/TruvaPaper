@@ -1,0 +1,32 @@
+--- a/net/minecraft/network/PacketEncoder.java
++++ b/net/minecraft/network/PacketEncoder.java
+@@ -24,6 +_,11 @@
+ 
+         try {
+             ADVENTURE_LOCALE.set(ctx.channel().attr(io.papermc.paper.adventure.PaperAdventure.LOCALE_ATTRIBUTE).get()); // Paper - adventure; set player's locale
++            // TruvaPaper start - encode once
++            if (net.truva.truvapaper.network.EncodeOnce.ENABLED && packet instanceof net.truva.truvapaper.network.ReusablePacket reusable) {
++                output.writeBytes(this.truvapaper$bytes(packet, reusable));
++            } else
++            // TruvaPaper end
+             this.protocolInfo.codec().encode(output, packet);
+             int writtenBytes = output.readableBytes();
+             if (LOGGER.isDebugEnabled()) {
+@@ -55,6 +_,17 @@
+             ProtocolSwapHandler.handleOutboundTerminalPacket(ctx, packet);
+         }
+     }
++
++    // TruvaPaper start - encode once
++    @SuppressWarnings("unchecked")
++    public byte[] truvapaper$bytes(final Packet<?> packet, final net.truva.truvapaper.network.ReusablePacket reusable) {
++        return net.truva.truvapaper.network.EncodeOnce.bytes(reusable, output -> this.protocolInfo.codec().encode(output, (Packet<T>) packet));
++    }
++
++    public void truvapaper$count(final io.netty.channel.Channel channel, final Packet<?> packet, final int size) {
++        JvmProfiler.INSTANCE.onPacketSent(this.protocolInfo.id(), packet.type(), channel.remoteAddress(), size);
++    }
++    // TruvaPaper end
+ 
+     // Paper start
+     // packet size is encoded into 3-byte varint

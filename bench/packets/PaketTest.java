@@ -15,12 +15,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class PaketTest extends JavaPlugin {
     private final LongAdder sent = new LongAdder(), read = new LongAdder(), changed = new LongAdder(), cancelled = new LongAdder(), received = new LongAdder(), bad = new LongAdder();
 
+    private final java.util.Map<String, LongAdder> types = new java.util.concurrent.ConcurrentHashMap<>();
+
     @Override
     public void onEnable() {
         PacketEvents.getAPI().getEventManager().registerListener(new PacketListenerAbstract(PacketListenerPriority.NORMAL) {
             @Override
             public void onPacketSend(final PacketSendEvent event) {
                 PaketTest.this.sent.increment();
+                PaketTest.this.types.computeIfAbsent(event.getPacketType().getName(), k -> new LongAdder()).increment();
                 if (event.getPacketType() == PacketType.Play.Server.ENTITY_RELATIVE_MOVE) {
                     final WrapperPlayServerEntityRelativeMove move = new WrapperPlayServerEntityRelativeMove(event);
                     if (move.getEntityId() <= 0 || Math.abs(move.getDeltaX()) > 8) PaketTest.this.bad.increment();
@@ -42,5 +45,6 @@ public final class PaketTest extends JavaPlugin {
     public void onDisable() {
         System.out.println("PAKET TESTI: giden " + this.sent + ", okunan " + this.read + ", degisen " + this.changed + ", iptal " + this.cancelled + ", gelen " + this.received + ", bozuk " + this.bad
             + ", bota ulasmasi gereken " + (this.sent.sum() - this.cancelled.sum()));
+        this.types.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue().sum(), a.getValue().sum())).limit(9).forEach(e -> System.out.println("PAKET TURU " + e.getKey() + " " + e.getValue()));
     }
 }

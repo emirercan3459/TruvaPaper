@@ -1,0 +1,11 @@
+--- a/net/minecraft/network/protocol/game/ClientboundEntityEventPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundEntityEventPacket.java
+@@ -9,7 +_,7 @@
+ import net.minecraft.world.level.Level;
+ import org.jspecify.annotations.Nullable;
+ 
+-public class ClientboundEntityEventPacket implements Packet<ClientGamePacketListener> {
++public class ClientboundEntityEventPacket extends net.truva.truvapaper.network.ReusablePacket implements Packet<ClientGamePacketListener> { // TruvaPaper - encode once
+     public static final StreamCodec<FriendlyByteBuf, ClientboundEntityEventPacket> STREAM_CODEC = Packet.codec(
+         ClientboundEntityEventPacket::write, ClientboundEntityEventPacket::new
+     );

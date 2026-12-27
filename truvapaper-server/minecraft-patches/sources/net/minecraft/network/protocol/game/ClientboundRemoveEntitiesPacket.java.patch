@@ -1,0 +1,44 @@
+--- a/net/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket.java
+@@ -8,7 +_,8 @@
+ import net.minecraft.network.protocol.Packet;
+ import net.minecraft.network.protocol.PacketType;
+ 
+-public record ClientboundRemoveEntitiesPacket(IntList entityIds) implements Packet<ClientGamePacketListener> {
++// TruvaPaper - was a record; encode once
++public final class ClientboundRemoveEntitiesPacket extends net.truva.truvapaper.network.ReusablePacket implements Packet<ClientGamePacketListener> {
+     private static final StreamCodec<ByteBuf, IntList> ID_LIST_STREAM_CODEC = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.collection(IntArrayList::new));
+     public static final StreamCodec<ByteBuf, ClientboundRemoveEntitiesPacket> STREAM_CODEC = StreamCodec.composite(
+         ID_LIST_STREAM_CODEC, ClientboundRemoveEntitiesPacket::entityIds, ClientboundRemoveEntitiesPacket::new
+@@ -27,4 +_,31 @@
+     public void handle(final ClientGamePacketListener listener) {
+         listener.handleRemoveEntities(this);
+     }
++
++    // TruvaPaper start - what the record had
++    private final IntList entityIds;
++
++    public ClientboundRemoveEntitiesPacket(final IntList entityIds) {
++        this.entityIds = entityIds;
++    }
++
++    public IntList entityIds() {
++        return this.entityIds;
++    }
++
++    @Override
++    public boolean equals(final Object object) {
++        return object instanceof ClientboundRemoveEntitiesPacket other && java.util.Objects.equals(this.entityIds, other.entityIds);
++    }
++
++    @Override
++    public int hashCode() {
++        return java.util.Objects.hash(this.entityIds);
++    }
++
++    @Override
++    public String toString() {
++        return "ClientboundRemoveEntitiesPacket[entityIds=" + this.entityIds + "]";
++    }
++    // TruvaPaper end
+ }

@@ -16,7 +16,7 @@
          final boolean connected = this.isConnected();
          if (!connected && !this.preparing) {
              return;
-@@ -532,7 +_,73 @@
+@@ -532,7 +_,78 @@
      }
      // Paper end - Add netty task scheduling helper
  
@@ -59,8 +59,13 @@
 +        this.truvapaper$collected = null;
 +        this.truvapaper$collectedCount = 0;
 +        this.channel.eventLoop().execute(() -> {
++            final net.truva.truvapaper.network.EncodeOnce direct = net.truva.truvapaper.network.EncodeOnce.direct(this.channel);
 +            for (int i = 0; i < count; ++i) {
-+                this.doSendPacket(packets[i], null, false);
++                if (direct != null && direct.write(packets[i])) {
++                    this.truvapaper$checkOrder(packets[i]);
++                } else {
++                    this.doSendPacket(packets[i], null, false);
++                }
 +            }
 +        });
 +    }
@@ -90,7 +95,7 @@
          this.sentPackets++;
          if (this.channel.eventLoop().inEventLoop()) {
              this.doSendPacket(packet, listener, flush);
-@@ -542,11 +_,27 @@
+@@ -542,11 +_,31 @@
                  this.eventLoop.lazyExecute(() -> this.doSendPacket(packet, listener, false));
              } else
                  // Paper end - optimise packets that are not flushed
@@ -104,8 +109,8 @@
          }
      }
  
-     private void doSendPacket(final Packet<?> packet, final @Nullable ChannelFutureListener listener, final boolean flush) {
-+        // TruvaPaper start - packets of other threads are not in the queue
++    // TruvaPaper start - packets of other threads are not in the queue
++    private void truvapaper$checkOrder(final Packet<?> packet) {
 +        if (this.truvapaper$expected != null) {
 +            if (this.truvapaper$expected.peek() == packet) {
 +                this.truvapaper$expected.poll();
@@ -114,7 +119,11 @@
 +                net.truva.truvapaper.network.TrackerBatch.VERIFY.check(false, packet.type());
 +            }
 +        }
-+        // TruvaPaper end
++    }
++    // TruvaPaper end
++
+     private void doSendPacket(final Packet<?> packet, final @Nullable ChannelFutureListener listener, final boolean flush) {
++        this.truvapaper$checkOrder(packet); // TruvaPaper
          // Paper start - Optimize network
          final net.minecraft.server.level.ServerPlayer player = this.getPlayer();
          if (!this.isConnected()) {
@@ -134,6 +143,31 @@
          this.preparing = false; // Spigot
          this.clearPacketQueue(); // Paper - Optimize network
          if (this.channel == null) {
+@@ -777,13 +_,18 @@
+         return configureInbound ? HandlerNames.DECODER : HandlerNames.INBOUND_CONFIG;
+     }
+ 
++    // TruvaPaper start - named, so that it can be recognised
++    private static final class PassThrough extends ChannelOutboundHandlerAdapter {
++        @Override
++        public void write(final ChannelHandlerContext ctx, final Object msg, final ChannelPromise promise) throws Exception {
++            super.write(ctx, msg, promise);
++        }
++    }
++    public static final Class<?> PASS_THROUGH = PassThrough.class;
++    // TruvaPaper end
++
+     public void configurePacketHandler(final ChannelPipeline pipeline) {
+-        pipeline.addLast("hackfix", new ChannelOutboundHandlerAdapter() {
+-            @Override
+-            public void write(final ChannelHandlerContext ctx, final Object msg, final ChannelPromise promise) throws Exception {
+-                super.write(ctx, msg, promise);
+-            }
+-        }).addLast(HandlerNames.PACKET_HANDLER, this);
++        pipeline.addLast("hackfix", new PassThrough()).addLast(HandlerNames.PACKET_HANDLER, this);
+     }
+ 
+     public static void configureSerialization(
 @@ -802,6 +_,7 @@
      }
  

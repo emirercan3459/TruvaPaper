@@ -30,6 +30,36 @@ public final class FrameCoalescer extends ChannelOutboundHandlerAdapter {
     private ByteBuf collected;
     private int nextSize = MIN_SIZE;
 
+    private ChannelHandlerContext context;
+
+    @Override
+    public void handlerAdded(final ChannelHandlerContext ctx) {
+        this.context = ctx;
+    }
+
+    /** Network thread: a packet that is already encoded. With compression, a zero means that the packet is too small for it. */
+    void append(final byte[] packet, final boolean compression) {
+        final int length = packet.length + (compression ? 1 : 0);
+        final int header = VarInt.getByteSize(length);
+        if (this.collected == null) {
+            this.collected = this.context.alloc().ioBuffer(Math.max(this.nextSize, header + length));
+        }
+        this.collected.ensureWritable(header + length);
+        VarInt.write(this.collected, length);
+        if (compression) {
+            this.collected.writeByte(0);
+        }
+        this.collected.writeBytes(packet);
+        if (VERIFY != null) {
+            final byte[] copy = new byte[length];
+            System.arraycopy(packet, 0, copy, length - packet.length, packet.length);
+            this.expected.add(copy);
+        }
+        if (this.collected.readableBytes() >= MAX_SIZE) {
+            this.handOver(this.context);
+        }
+    }
+
     @Override
     public void write(final ChannelHandlerContext ctx, final Object message, final ChannelPromise promise) {
         if (!(message instanceof ByteBuf packet)) {

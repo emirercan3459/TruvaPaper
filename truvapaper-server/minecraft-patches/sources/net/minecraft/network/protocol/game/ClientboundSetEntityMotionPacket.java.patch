@@ -1,0 +1,50 @@
+--- a/net/minecraft/network/protocol/game/ClientboundSetEntityMotionPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundSetEntityMotionPacket.java
+@@ -8,7 +_,8 @@
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.phys.Vec3;
+ 
+-public record ClientboundSetEntityMotionPacket(int id, Vec3 movement) implements Packet<ClientGamePacketListener> {
++// TruvaPaper - was a record; encode once
++public final class ClientboundSetEntityMotionPacket extends net.truva.truvapaper.network.ReusablePacket implements Packet<ClientGamePacketListener> {
+     public static final StreamCodec<ByteBuf, ClientboundSetEntityMotionPacket> STREAM_CODEC = StreamCodec.composite(
+         ByteBufCodecs.VAR_INT,
+         ClientboundSetEntityMotionPacket::id,
+@@ -30,4 +_,37 @@
+     public void handle(final ClientGamePacketListener listener) {
+         listener.handleSetEntityMotion(this);
+     }
++
++    // TruvaPaper start - what the record had
++    private final int id;
++    private final Vec3 movement;
++
++    public ClientboundSetEntityMotionPacket(final int id, final Vec3 movement) {
++        this.id = id;
++        this.movement = movement;
++    }
++
++    public int id() {
++        return this.id;
++    }
++
++    public Vec3 movement() {
++        return this.movement;
++    }
++
++    @Override
++    public boolean equals(final Object object) {
++        return object instanceof ClientboundSetEntityMotionPacket other && this.id == other.id && java.util.Objects.equals(this.movement, other.movement);
++    }
++
++    @Override
++    public int hashCode() {
++        return java.util.Objects.hash(this.id, this.movement);
++    }
++
++    @Override
++    public String toString() {
++        return "ClientboundSetEntityMotionPacket[id=" + this.id + ", movement=" + this.movement + "]";
++    }
++    // TruvaPaper end
+ }
