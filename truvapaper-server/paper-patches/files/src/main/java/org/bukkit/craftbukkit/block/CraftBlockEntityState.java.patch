@@ -1,0 +1,24 @@
+--- a/src/main/java/org/bukkit/craftbukkit/block/CraftBlockEntityState.java
++++ b/src/main/java/org/bukkit/craftbukkit/block/CraftBlockEntityState.java
+@@ -81,7 +_,21 @@
+             return null;
+         }
+ 
++        // TruvaPaper start - copy containers directly, plugins ask for them very often (Inventory#getHolder)
++        final T copy = net.truva.truvapaper.util.Flags.DIRECT_SNAPSHOT ? (T) from.truvapaper$copy(this.getPosition(), this.getHandle()) : null;
++        if (copy != null && net.truva.truvapaper.util.Flags.DIRECT_SNAPSHOT_VERIFY == null) {
++            return copy;
++        }
++        // TruvaPaper end
+         CompoundTag tag = from.saveWithFullMetadata(this.getRegistryAccess());
++        // TruvaPaper start
++        if (copy != null) {
++            final BlockEntity original = BlockEntity.loadStatic(this.getPosition(), this.getHandle(), tag, this.getRegistryAccess());
++            net.truva.truvapaper.util.Flags.DIRECT_SNAPSHOT_VERIFY.check(original != null && original.getClass() == copy.getClass()
++                && original.saveWithFullMetadata(this.getRegistryAccess()).equals(copy.saveWithFullMetadata(this.getRegistryAccess())), from);
++            return copy;
++        }
++        // TruvaPaper end
+         return (T) BlockEntity.loadStatic(this.getPosition(), this.getHandle(), tag, this.getRegistryAccess());
+     }
+ 

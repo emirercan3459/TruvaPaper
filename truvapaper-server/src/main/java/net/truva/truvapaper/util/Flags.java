@@ -9,6 +9,10 @@ public final class Flags {
     public static final boolean SKIP_EMPTY_EFFECTS = on("skipEmptyEffects");
     /** Check whether the pushing entity can be pushed once per query, not once per neighbour. */
     public static final boolean PUSH_SELF_ONCE = on("pushSelfOnce");
+    /** Snapshots of containers for plugins are copied directly instead of being saved to NBT and loaded again. */
+    public static final boolean DIRECT_SNAPSHOT = on("directSnapshot");
+    /** -Dtruvapaper.directSnapshot.verify=true makes the original snapshot as well and compares their NBT. */
+    public static final Verify DIRECT_SNAPSHOT_VERIFY = Boolean.getBoolean("truvapaper.directSnapshot.verify") ? new Verify("direct snapshot") : null;
 
     private Flags() {}
 

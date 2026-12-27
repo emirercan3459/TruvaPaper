@@ -1,0 +1,27 @@
+--- a/net/minecraft/world/level/block/entity/BlockEntity.java
++++ b/net/minecraft/world/level/block/entity/BlockEntity.java
+@@ -141,6 +_,24 @@
+         // CraftBukkit end
+     }
+ 
++    // TruvaPaper start - direct snapshots
++    /** @return an independent copy, the same as saving and loading would give, or null if this block entity needs that way */
++    public @Nullable BlockEntity truvapaper$copy(final BlockPos pos, final BlockState state) {
++        return null;
++    }
++
++    /** @return false if something is stored here that only the codecs can copy */
++    protected final boolean truvapaper$copyBaseTo(final BlockEntity copy) {
++        if (this.components != DataComponentMap.EMPTY && !this.components.isEmpty()) {
++            return false;
++        }
++        if (!this.persistentDataContainer.isEmpty()) {
++            this.persistentDataContainer.getRaw().forEach((key, tag) -> copy.persistentDataContainer.put(key, tag.copy()));
++        }
++        return true;
++    }
++    // TruvaPaper end
++
+     public final CompoundTag saveWithFullMetadata(final HolderLookup.Provider registries) {
+         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
+             TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);

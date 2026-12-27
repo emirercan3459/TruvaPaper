@@ -35,6 +35,7 @@ public final class TruvaConfig {
         add("lazyPackets", "true", "Bekleyen paketler için ağ thread'ini boşuna uyandırma");
         add("coalesceFrames", "true", "Paketleri oyuncu başına tek tamponda birleştir");
         add("encodeOnce", "true", "Birden çok oyuncuya giden paketi bir kez kodla");
+        add("directSnapshot", "true", "Eklenti sandık veya hopper kopyası isteyince kaydedip geri okumak yerine doğrudan kopyala");
         add("worldThreads", "false", "DENEYSEL, gerçek sunucuda açma: yavaş dünya diğerlerini bekletmez. leaf-global.yml'de parallel-world-ticking de açık olmalı");
         add("worldThreads.patience", "40", "Yavaş dünyaların en çok kaç milisaniye bekleneceği (0-50)");
     }

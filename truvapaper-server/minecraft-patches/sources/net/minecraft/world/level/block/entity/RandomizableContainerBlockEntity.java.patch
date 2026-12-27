@@ -1,0 +1,41 @@
+--- a/net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.java
+@@ -127,4 +_,38 @@
+         return this.lootableData;
+     }
+     // Paper end - LootTable API
++
++    // TruvaPaper start - direct snapshots
++    @Override
++    public @Nullable BlockEntity truvapaper$copy(final BlockPos pos, final BlockState state) {
++        final Class<?> type = this.getClass();
++        if (type != HopperBlockEntity.class && type != ChestBlockEntity.class && type != TrappedChestBlockEntity.class && type != BarrelBlockEntity.class
++            && type != DispenserBlockEntity.class && type != DropperBlockEntity.class && type != ShulkerBoxBlockEntity.class) {
++            return null;
++        }
++        if (this.lootTable != null || this.lootTableSeed != 0L || this.lockKey != net.minecraft.world.LockCode.NO_LOCK
++            || !(this.getType().create(pos, state) instanceof RandomizableContainerBlockEntity copy) || !this.truvapaper$copyBaseTo(copy)) {
++            return null;
++        }
++        final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items = this.getItems();
++        final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> copied = net.minecraft.core.NonNullList.withSize(this.getContainerSize(), net.minecraft.world.item.ItemStack.EMPTY);
++        for (int i = 0; i < copied.size(); ++i) {
++            final net.minecraft.world.item.ItemStack item = items.get(i);
++            if (item.isEmpty()) {
++                continue;
++            }
++            if (item.getCount() > 99) {
++                return null; // the codec does not accept it
++            }
++            copied.set(i, item.copy());
++            copied.get(i).setPopTime(0); // not saved
++        }
++        copy.setItems(copied);
++        copy.name = this.name;
++        if (this instanceof HopperBlockEntity hopper) {
++            ((HopperBlockEntity) copy).cooldownTime = hopper.cooldownTime;
++        }
++        return copy;
++    }
++    // TruvaPaper end
+ }
