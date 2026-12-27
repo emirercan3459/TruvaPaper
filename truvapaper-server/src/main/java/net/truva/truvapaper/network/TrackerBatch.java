@@ -26,7 +26,7 @@ public final class TrackerBatch {
     /** -Dtruvapaper.groupPackets=false turns the groups off: every packet is then given to every viewer on its own. */
     private static final boolean GROUPS = Boolean.parseBoolean(System.getProperty("truvapaper.groupPackets", "true"));
     /** -Dtruvapaper.sameViewers=false ends every group after one entity, otherwise the next entity joins it if the same players see it. */
-    private static final boolean SAME_VIEWERS = GROUPS && Boolean.parseBoolean(System.getProperty("truvapaper.sameViewers", "true"));
+    public static final boolean SAME_VIEWERS = GROUPS && Boolean.parseBoolean(System.getProperty("truvapaper.sameViewers", "true"));
     private static final int GROUP_SIZE = SAME_VIEWERS ? 64 : 8;
     /** Hands over after this many packets, however large the groups are. */
     public static final int MAX_PACKETS = 512;
@@ -102,7 +102,9 @@ public final class TrackerBatch {
     /** The same players have to be in the same order for {@link #same}. */
     public static ServerPlayerConnection[] sort(final ServerPlayerConnection[] viewers) {
         if (SAME_VIEWERS && viewers.length > 1) {
-            java.util.Arrays.sort(viewers, java.util.Comparator.comparingInt(viewer -> viewer.getPlayer().getId()));
+            final ServerPlayerConnection[] sorted = viewers.clone(); // someone may be iterating over the original
+            java.util.Arrays.sort(sorted, java.util.Comparator.comparingInt(viewer -> viewer.getPlayer().getId()));
+            return sorted;
         }
         return viewers;
     }

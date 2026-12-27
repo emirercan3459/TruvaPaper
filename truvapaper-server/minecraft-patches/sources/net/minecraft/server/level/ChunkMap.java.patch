@@ -68,16 +68,27 @@
                  super.clear();
              }
          }
-@@ -1327,11 +_,62 @@
-             }
-         }
-         public void seenByUpdated() {
--            this.seenByArray = this.seenBy.toArray(EMPTY_OBJECT_ARRAY);
-+            this.seenByArray = net.truva.truvapaper.network.TrackerBatch.sort(this.seenBy.toArray(EMPTY_OBJECT_ARRAY)); // TruvaPaper
+@@ -1330,7 +_,73 @@
+             this.seenByArray = this.seenBy.toArray(EMPTY_OBJECT_ARRAY);
              seenByUpdated = false;
          }
++        // TruvaPaper start - sort only for entities that really send something, most decoration never does
++        private ServerPlayerConnection[] truvapaper$sortedFrom = EMPTY_OBJECT_ARRAY;
++        private ServerPlayerConnection[] truvapaper$sorted = EMPTY_OBJECT_ARRAY;
++        private ServerPlayerConnection[] truvapaper$sortedViewers() {
++            if (this.seenByUpdated) {
++                return this.seenBy();
++            }
++            final ServerPlayerConnection[] viewers = this.seenByArray;
++            if (this.truvapaper$sortedFrom != viewers) {
++                this.truvapaper$sorted = net.truva.truvapaper.network.TrackerBatch.sort(viewers);
++                this.truvapaper$sortedFrom = viewers;
++            }
++            return this.truvapaper$sorted;
++        }
++        // TruvaPaper end
          // Leaf end - Multithreaded tracker
- 
++
 +        // TruvaPaper start - skip tracker checks that cannot change anything
 +        private boolean truvapaper$changed = true;
 +        private boolean truvapaper$checked;
@@ -128,10 +139,9 @@
 +            this.truvapaper$checked = true;
 +        }
 +        // TruvaPaper end - skip tracker checks that cannot change anything
-+
+ 
          // Paper start - optimise entity tracker
          private long lastChunkUpdate = -1L;
-         private ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk lastTrackedChunk;
 @@ -1352,6 +_,13 @@
                  return;
              }
@@ -179,7 +189,7 @@
          @Override
          public void sendToTrackingPlayers(final Packet<? super ClientGamePacketListener> packet) {
 +            final boolean plain = ChunkMap.this.truvapaper$batch.accepts() && !packet.isTerminal() && packet.isReady() && packet.getExtraPackets() == null; // TruvaPaper
-+            if (plain && ChunkMap.this.truvapaper$batch.group(this, this::seenBy, packet)) return; // TruvaPaper
++            if (plain && ChunkMap.this.truvapaper$batch.group(this, this::truvapaper$sortedViewers, packet)) return; // TruvaPaper
 +            ChunkMap.this.truvapaper$batch.seal(); // TruvaPaper
              for (ServerPlayerConnection connection : this.seenBy()) { // Leaf - petal - Multithreaded tracker
 +                if (plain && connection instanceof net.minecraft.server.network.ServerGamePacketListenerImpl listener && listener.connection.truvapaper$collect(packet)) continue; // TruvaPaper - collect tracker packets
@@ -220,3 +230,12 @@
                              this.serverEntity.addPairing(player);
                              if (this.seenBy.size() == 1) {
                                  ChunkMap.this.level.debugSynchronizers().registerEntity(this.entity);
+@@ -1679,7 +_,7 @@
+                         return true;
+                     }
+                 } else {
+-                    this.removePlayerMulti(player);
++                    return this.removePlayerMulti(player) && net.truva.truvapaper.network.TrackerBatch.SAME_VIEWERS; // TruvaPaper - otherwise the viewers are copied again for every packet
+                 }
+             }
+             return false;
