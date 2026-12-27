@@ -45,7 +45,7 @@ cp "$ROOT/bench/spigot.yml" spigot.yml
 [ -n "${RANGES:-}" ] && sed -i "s/: 0$/: $RANGES/" spigot.yml
 [ "$S" = terrain ] && sed -i '/^level-type/d;/^generator-settings/d' server.properties
 mkdir -p plugins; rm -f plugins/TruvaBench.jar; [ -n "${PLUGIN:-}" ] && { "$ROOT/bench/plugin/build.sh" "$D/plugins/TruvaBench.jar" || exit 1; }
-if [ -n "${LEAFCFG:-}" ]; then sed -i "$LEAFCFG" config/leaf-global.yml; fi
+if [ -n "${LEAFCFG:-}" ]; then [ -f config/leaf-global.yml ] || { echo "leaf-global.yml henuz yok: once bu etiketle LEAFCFG olmadan bir kez calistir"; exit 1; }; sed -i "$LEAFCFG" config/leaf-global.yml; fi
 python3 -I "$ROOT/bench/scenario.py" "$S" "$D"
 mkfifo in
 "$JAVA" -Duser.language=en -Duser.country=US -Xms3G -Xmx3G -XX:+UseG1GC --add-modules=jdk.incubator.vector -Dcom.mojang.eula.agree=true \

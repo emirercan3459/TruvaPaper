@@ -30,7 +30,7 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 | Ağ thread'ini her pakette uyandırma (`lazyPackets`) | commit d570eec | Küçük kazanç: tick box %3 ve %5, mob %1 ve %2 az; CPU aynı. Doğrulama modu yok. **ViaVersion, ProtocolLib ve PacketEvents ile henüz denenmedi**, sorun çıkarsa önce bu ikisini kapat |
 | Oyuncu konum çubuğunda bağlantı listesini kopyalama (`waypointLookup`) | commit 75291e1 | 50 botla mob tick %3,5 ve %4,2, CPU %2 ve %4 az. **Box'ta kazanç yok** (tick +%0,5 ve +%1,4, CPU +%4 ve +%5,5; nedeni bilinmiyor, tekrar bakılacak). 12,9 milyon karşılaştırma, 0 fark |
 | Tracker paketlerini oyuncu başına 128'lik gruplarla ilet (`trackerBatch`) | commit 180f1f1 | 50 botla tick: mob %17 ve %17, box %10 ve %14 az; CPU mob %18 ve %25 az. 40 milyon paketin sırası aynı. Eklenti olaylarından önce biriken paketler yollanır; gerçek eklentilerle denenmedi |
-| Son bulunan oyuncu hâlâ yakınsa mob silinme kontrolünde bütün oyuncuları arama (`despawnSkip`) | bu commit | 50 botla mob tick %2,9 ve %4,2, CPU %7 ve %4 az. 1,16 milyon kontrol, 0 fark |
+| Son bulunan oyuncu hâlâ yakınsa mob silinme kontrolünde bütün oyuncuları arama (`despawnSkip`) | commit a96cbd2 | 50 botla mob tick %2,9 ve %4,2, CPU %7 ve %4 az. 1,16 milyon kontrol, 0 fark |
 
 Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
 
@@ -41,11 +41,17 @@ Geri alınanlar (ölçülebilir kazanç yok):
 Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım blok, çim) ve blok kenarına basıp merkezi boşta kalan askılar uyumaz.
 50 botlu ilk decor profili: tick'in %44'ü tracker, %30'u entity uyandırma (activation range). Yani çerçeve ve askı asıl oyuncu varken pahalı.
 
+### Denendi, geri alındı (27 Aralık)
+- **Sıkıştırılmış kutu listesi** (`packedBoxes`): 113 milyon elemede yanlış yok, ama mob tick yalnızca %0,6 ve %2,3 az, box ve farm %1-3 fazla.
+- **İzleyici listesini her pakette kopyalamama:** mob tick %1-2 fazla.
+- **Leaf'in paralel tracker'ı** (`async-entity-tracker`): bizim tek thread'li tracker'a göre tick kısalmadı, CPU mob %66, box %99 fazla. Tek geçerli tur var: ilk turda ayar dosyası henüz yoktu ve seçenek açılmamıştı. Kapalı kalıyor.
+
 ## Sırada
-1. Paket gönderimi: 50 botlu mob testinde ana thread 32 ms iken toplam CPU 117 ms/tick
-2. Hopper, olay dinleyen eklentiyle hopper testi
-3. Ortak iş havuzu + ayar dosyası, sonra paralel mob AI
-4. Bağımsız dünya TPS prototipi
+1. Dünya prototipinin 2. adımı: `WorldGate`'i sunucuya bağlamak (dünya thread'leri, olay çağrısı, Bukkit erişimi), varsayılan kapalı
+2. ViaVersion / ProtocolLib / PacketEvents ile paket yamalarını denemek
+3. Hopper, olay dinleyen eklentiyle hopper testi
+4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
+5. Ayarları `-D` yerine ayar dosyasına taşımak
 
 ## Hedef mimari: çeviri katmanı (kullanıcının kararı)
 Ana thread oyunu işleten yer olmaktan çıkar, Bukkit eklentileri ile dünya thread'leri arasında çeviri katmanı olur.
@@ -58,3 +64,11 @@ Ana thread oyunu işleten yer olmaktan çıkar, Bukkit eklentileri ile dünya th
 - NMS kullanan eklentiler katmanı atlar; onlar için dünya bazında kapatma ayarı şart.
 
 Prototip sırası: 2 dünya + test eklentisi -> kilitlenme testi -> bağımsız TPS ölçümü -> envanter/dupe testi.
+
+### Prototip 1. adım: kilitlenme testi (tamam)
+`net.truva.truvapaper.world.WorldGate`, test `bench/gate.sh`. **Sunucuya henüz bağlı değil.**
+- Eklenti kodu tek kilit altında çalışır. Başka dünyaya yalnızca o kilidin sahibi girebilir.
+- Olay için kilidi bekleyen dünya, beklerken kendini ödünç verir. Çalışan dünya beklemez, bekleyen dünya elinde bir şey tutmaz: döngü oluşmaz.
+- 8 dünya + ana thread, 20 sn, 109 milyon olay: kilitlenme 0, çift sahip 0, eşya 8000/8000. Ödünç verme kapatılınca (`KONTROL=1`) test kilitlenmeyi yakalıyor.
+- Tick'i 150 ms süren dünya 6,7 TPS'te, diğer üçü 20 TPS'te. Yavaş dünyaya dokunan ana thread en çok 74 ms bekledi.
+- Açık riskler: olay sırasında dünya, o olayla ilgisi olmayan eklenti kodunca da değişebilir. `Bukkit.isPrimaryThread()`, statik NMS alanları ve NMS kullanan eklentiler ayrıca ele alınmalı.
