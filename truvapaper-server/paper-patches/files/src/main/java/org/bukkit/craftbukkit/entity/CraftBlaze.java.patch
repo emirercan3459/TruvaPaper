@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftBlaze.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftBlaze.java
+@@ -10,6 +_,6 @@
+ 
+     @Override
+     public net.minecraft.world.entity.monster.Blaze getHandle() {
+-        return (net.minecraft.world.entity.monster.Blaze) this.entity;
++        return (net.minecraft.world.entity.monster.Blaze) this.truvapaper$handle(); // TruvaPaper
+     }
+ }

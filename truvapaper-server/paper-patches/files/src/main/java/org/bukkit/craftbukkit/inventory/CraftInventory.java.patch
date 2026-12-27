@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventory.java
++++ b/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventory.java
+@@ -41,6 +_,7 @@
+     }
+ 
+     public Container getInventory() {
++        if (net.truva.truvapaper.world.WorldThreads.active()) net.truva.truvapaper.world.WorldThreads.touch(this.inventory); // TruvaPaper - plugins wait here if its world is still ticking
+         return this.inventory;
+     }
+ 

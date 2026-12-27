@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftFirework.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftFirework.java
+@@ -22,7 +_,7 @@
+ 
+     @Override
+     public FireworkRocketEntity getHandle() {
+-        return (FireworkRocketEntity) this.entity;
++        return (FireworkRocketEntity) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

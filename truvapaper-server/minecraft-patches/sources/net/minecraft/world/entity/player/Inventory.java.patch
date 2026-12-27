@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/entity/player/Inventory.java
++++ b/net/minecraft/world/entity/player/Inventory.java
+@@ -485,6 +_,7 @@
+ 
+     @Override
+     public void setItem(final int slot, final ItemStack itemStack) {
++        if (net.truva.truvapaper.world.WorldThreads.VERIFY != null) net.truva.truvapaper.world.WorldThreads.verify(this.player); // TruvaPaper
+         if (slot < this.items.size()) {
+             this.items.set(slot, itemStack);
+         }

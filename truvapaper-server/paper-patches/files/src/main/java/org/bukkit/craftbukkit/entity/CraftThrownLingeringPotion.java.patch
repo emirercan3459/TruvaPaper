@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftThrownLingeringPotion.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftThrownLingeringPotion.java
+@@ -15,7 +_,7 @@
+ 
+     @Override
+     public ThrownLingeringPotion getHandle() {
+-        return (ThrownLingeringPotion) this.entity;
++        return (ThrownLingeringPotion) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

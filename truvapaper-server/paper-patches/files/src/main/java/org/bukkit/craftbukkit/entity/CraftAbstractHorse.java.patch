@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftAbstractHorse.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftAbstractHorse.java
+@@ -21,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.animal.equine.AbstractHorse getHandle() {
+-        return (net.minecraft.world.entity.animal.equine.AbstractHorse) this.entity;
++        return (net.minecraft.world.entity.animal.equine.AbstractHorse) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

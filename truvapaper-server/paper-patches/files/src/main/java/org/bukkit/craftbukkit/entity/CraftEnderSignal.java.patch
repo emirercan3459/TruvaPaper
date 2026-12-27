@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftEnderSignal.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftEnderSignal.java
+@@ -18,7 +_,7 @@
+ 
+     @Override
+     public EyeOfEnder getHandle() {
+-        return (EyeOfEnder) this.entity;
++        return (EyeOfEnder) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

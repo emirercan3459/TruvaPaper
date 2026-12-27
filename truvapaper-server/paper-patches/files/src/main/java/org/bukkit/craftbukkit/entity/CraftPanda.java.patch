@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPanda.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPanda.java
+@@ -12,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.animal.panda.Panda getHandle() {
+-        return (net.minecraft.world.entity.animal.panda.Panda) this.entity;
++        return (net.minecraft.world.entity.animal.panda.Panda) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

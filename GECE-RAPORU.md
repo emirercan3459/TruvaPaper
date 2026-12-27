@@ -47,7 +47,7 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 - **Leaf'in paralel tracker'ı** (`async-entity-tracker`): bizim tek thread'li tracker'a göre tick kısalmadı, CPU mob %66, box %99 fazla. Tek geçerli tur var: ilk turda ayar dosyası henüz yoktu ve seçenek açılmamıştı. Kapalı kalıyor.
 
 ## Sırada
-1. Dünya prototipinin 3. adımı: Bukkit entity/envanter nesnelerini kapıya bağlamak (aşağıdaki açık riskler), sonra kapalıyken hız farkını ölçmek
+1. Dünya prototipi: dünya olayı içinden oyuncu ışınlama, chunk olayları, dünya yükleme/silme testleri; gerçek eklentilerle deneme
 2. ViaVersion / ProtocolLib / PacketEvents ile paket yamalarını denemek
 3. Hopper, olay dinleyen eklentiyle hopper testi
 4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
@@ -87,3 +87,17 @@ Prototip sırası: 2 dünya + test eklentisi -> kilitlenme testi -> bağımsız 
 
 - 20 yerine 17,3 olmasının beklenen nedeni test eklentisi: her tick rastgele dünyalara, çoğu zaman yavaş dünyaya da dokunuyor (en uzun bekleme 115 ms).
 - **Açık riskler:** Eklentinin elinde tuttuğu entity veya envanter nesnesi (`setHealth`, `getInventory`) kapıdan geçmiyor, geciken dünyada yarış oluşabilir. Dünya olayı içinden oyuncuyu başka dünyaya ışınlamak hata verir (Leaf'ten kalan kural). Chunk sistemi kilidi altında çağrılan olaylar denenmedi.
+
+### Prototip 3. adım: entity ve envanter koruması
+- `CraftEntity.getHandle()` (168 sınıf), oyuncu/sandık envanterleri ve komut hedefleri artık kapıdan geçiyor. Konum, UUID, ad ve oyuncuya paket/mesaj yollama beklemez.
+- `-Dtruvapaper.worldThreads.verify=true`: her entity ve oyuncu envanteri değişikliğinde thread'in dünyanın sahibi olduğunu denetler. İlk koşuda 40 ihlal yakaladı (envanter ve `/tp`), düzeltildi.
+- `-Dtruvapaper.worldThreads.report=true`: kapanışta hangi kodun ana thread'i beklettiğini yazar. Eklenti ararken işe yarar.
+
+| 25 sn, tek koşu, yavaş dünyaya tick başına +150 ms | Yavaş dünya | Diğer 14 dünya |
+|---|---|---|
+| Eklenti yalnızca oyunculara mesaj yolluyor | 5,0 TPS | **20,0 TPS** |
+| Eklenti her tick rastgele dünya ve oyunculara dokunuyor | 6,3 TPS | 14,4 TPS (eşya 960/960, 95.051 denetim, 0 ihlal) |
+| Kontrol: hepsi beklenir | 6,4 TPS | 6,4 TPS |
+
+- Prototip kapalıyken yük ölçüm gürültüsü içinde (2. adımın jar'ı: mob tick +%2,1 ve -%1,8, 15 dünya -%1,4 ve -%1,8).
+- Hâlâ açık: eklentinin sakladığı `ItemStack` kopyasız nesneleri, dünya olayından oyuncu ışınlama, chunk kilidi altındaki olaylar, gerçek eklentiler.

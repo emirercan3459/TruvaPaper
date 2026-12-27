@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner.java
+@@ -27,7 +_,7 @@
+ 
+     @Override
+     public MinecartSpawner getHandle() {
+-        return (MinecartSpawner) this.entity;
++        return (MinecartSpawner) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

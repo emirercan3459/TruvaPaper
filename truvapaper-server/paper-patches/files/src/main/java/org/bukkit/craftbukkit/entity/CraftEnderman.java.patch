@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftEnderman.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftEnderman.java
+@@ -19,7 +_,7 @@
+ 
+     @Override
+     public Enderman getHandle() {
+-        return (Enderman) this.entity;
++        return (Enderman) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

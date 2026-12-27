@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftFish.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftFish.java
+@@ -12,6 +_,6 @@
+ 
+     @Override
+     public AbstractFish getHandle() {
+-        return (AbstractFish) this.entity;
++        return (AbstractFish) this.truvapaper$handle(); // TruvaPaper
+     }
+ }

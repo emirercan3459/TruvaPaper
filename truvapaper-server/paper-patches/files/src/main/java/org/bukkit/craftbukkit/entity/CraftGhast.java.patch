@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftGhast.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftGhast.java
+@@ -11,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.monster.Ghast getHandle() {
+-        return (net.minecraft.world.entity.monster.Ghast) this.entity;
++        return (net.minecraft.world.entity.monster.Ghast) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

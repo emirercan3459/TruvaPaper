@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftThrowableProjectile.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftThrowableProjectile.java
+@@ -14,7 +_,7 @@
+ 
+     @Override
+     public ThrowableItemProjectile getHandle() {
+-        return (ThrowableItemProjectile) this.entity;
++        return (ThrowableItemProjectile) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

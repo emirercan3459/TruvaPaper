@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventoryPlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventoryPlayer.java
+@@ -20,6 +_,7 @@
+ 
+     @Override
+     public Inventory getInventory() {
++        if (net.truva.truvapaper.world.WorldThreads.active()) net.truva.truvapaper.world.WorldThreads.touch(this.inventory); // TruvaPaper
+         return (Inventory) this.inventory;
+     }
+ 

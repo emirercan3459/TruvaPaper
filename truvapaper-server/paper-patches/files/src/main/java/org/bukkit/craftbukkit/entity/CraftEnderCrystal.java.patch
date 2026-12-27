@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftEnderCrystal.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftEnderCrystal.java
+@@ -15,7 +_,7 @@
+ 
+     @Override
+     public EndCrystal getHandle() {
+-        return (EndCrystal) this.entity;
++        return (EndCrystal) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

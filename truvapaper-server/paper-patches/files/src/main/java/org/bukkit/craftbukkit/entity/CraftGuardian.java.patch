@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftGuardian.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftGuardian.java
+@@ -15,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.monster.Guardian getHandle() {
+-        return (net.minecraft.world.entity.monster.Guardian) this.entity;
++        return (net.minecraft.world.entity.monster.Guardian) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

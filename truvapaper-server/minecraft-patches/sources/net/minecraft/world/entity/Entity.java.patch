@@ -146,3 +146,11 @@
          }
          // Paper end - entity tracking events
      }
+@@ -5437,6 +_,7 @@
+     }
+ 
+     public final void setPosRaw(double x, double y, double z, boolean forceBoundingBoxUpdate) {
++        if (net.truva.truvapaper.world.WorldThreads.VERIFY != null) net.truva.truvapaper.world.WorldThreads.verify(this); // TruvaPaper
+         // Paper start - rewrite chunk system
+         if (this.updatingSectionStatus) {
+             LOGGER.error(

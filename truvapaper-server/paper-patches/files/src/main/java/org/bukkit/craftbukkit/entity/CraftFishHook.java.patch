@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftFishHook.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftFishHook.java
+@@ -26,7 +_,7 @@
+ 
+     @Override
+     public FishingHook getHandle() {
+-        return (FishingHook) this.entity;
++        return (FishingHook) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

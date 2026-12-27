@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftMinecartHopper.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftMinecartHopper.java
+@@ -17,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.vehicle.minecart.MinecartHopper getHandle() {
+-        return (net.minecraft.world.entity.vehicle.minecart.MinecartHopper) this.entity;
++        return (net.minecraft.world.entity.vehicle.minecart.MinecartHopper) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

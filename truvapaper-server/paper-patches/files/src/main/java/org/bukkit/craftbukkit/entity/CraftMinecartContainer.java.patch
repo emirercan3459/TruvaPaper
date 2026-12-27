@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftMinecartContainer.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftMinecartContainer.java
+@@ -12,6 +_,6 @@
+ 
+     @Override
+     public AbstractMinecartContainer getHandle() {
+-        return (AbstractMinecartContainer) this.entity;
++        return (AbstractMinecartContainer) this.truvapaper$handle(); // TruvaPaper
+     }
+ }

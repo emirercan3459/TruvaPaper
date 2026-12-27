@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/AbstractProjectile.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/AbstractProjectile.java
+@@ -14,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.projectile.Projectile getHandle() {
+-        return (net.minecraft.world.entity.projectile.Projectile) this.entity;
++        return (net.minecraft.world.entity.projectile.Projectile) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

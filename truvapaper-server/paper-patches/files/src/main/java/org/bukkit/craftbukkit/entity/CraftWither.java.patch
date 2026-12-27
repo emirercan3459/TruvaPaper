@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftWither.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftWither.java
+@@ -20,7 +_,7 @@
+ 
+     @Override
+     public WitherBoss getHandle() {
+-        return (WitherBoss) this.entity;
++        return (WitherBoss) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

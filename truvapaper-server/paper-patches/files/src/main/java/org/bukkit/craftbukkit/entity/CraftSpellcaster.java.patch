@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftSpellcaster.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftSpellcaster.java
+@@ -13,7 +_,7 @@
+ 
+     @Override
+     public SpellcasterIllager getHandle() {
+-        return (SpellcasterIllager) this.entity;
++        return (SpellcasterIllager) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

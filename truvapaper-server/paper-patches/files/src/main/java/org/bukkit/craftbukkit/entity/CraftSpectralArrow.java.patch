@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftSpectralArrow.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftSpectralArrow.java
+@@ -11,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.projectile.arrow.SpectralArrow getHandle() {
+-        return (net.minecraft.world.entity.projectile.arrow.SpectralArrow) this.entity;
++        return (net.minecraft.world.entity.projectile.arrow.SpectralArrow) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

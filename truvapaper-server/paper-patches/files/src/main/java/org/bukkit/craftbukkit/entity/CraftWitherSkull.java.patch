@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftWitherSkull.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftWitherSkull.java
+@@ -11,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull getHandle() {
+-        return (net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull) this.entity;
++        return (net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftGolem.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftGolem.java
+@@ -12,6 +_,6 @@
+ 
+     @Override
+     public AbstractGolem getHandle() {
+-        return (AbstractGolem) this.entity;
++        return (AbstractGolem) this.truvapaper$handle(); // TruvaPaper
+     }
+ }

@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftAgeable.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftAgeable.java
+@@ -12,7 +_,7 @@
+ 
+     @Override
+     public AgeableMob getHandle() {
+-        return (AgeableMob) this.entity;
++        return (AgeableMob) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

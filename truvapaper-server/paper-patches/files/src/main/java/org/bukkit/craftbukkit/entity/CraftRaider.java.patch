@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftRaider.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftRaider.java
+@@ -18,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.raid.Raider getHandle() {
+-        return (net.minecraft.world.entity.raid.Raider) this.entity;
++        return (net.minecraft.world.entity.raid.Raider) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

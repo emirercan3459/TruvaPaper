@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftCreaking.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftCreaking.java
+@@ -19,7 +_,7 @@
+ 
+     @Override
+     public Creaking getHandle() {
+-        return (Creaking) this.entity;
++        return (Creaking) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Nullable

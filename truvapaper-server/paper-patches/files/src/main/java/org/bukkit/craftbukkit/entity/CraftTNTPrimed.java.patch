@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftTNTPrimed.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftTNTPrimed.java
+@@ -15,7 +_,7 @@
+ 
+     @Override
+     public PrimedTnt getHandle() {
+-        return (PrimedTnt) this.entity;
++        return (PrimedTnt) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

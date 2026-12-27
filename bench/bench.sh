@@ -48,7 +48,7 @@ mkdir -p plugins; rm -f plugins/TruvaBench.jar; [ -n "${PLUGIN:-}" ] && { "$ROOT
 if [ -n "${LEAFCFG:-}" ]; then [ -f config/leaf-global.yml ] || { echo "leaf-global.yml henuz yok: once bu etiketle LEAFCFG olmadan bir kez calistir"; exit 1; }; sed -i "$LEAFCFG" config/leaf-global.yml; fi
 python3 -I "$ROOT/bench/scenario.py" "$S" "$D"
 mkfifo in
-"$JAVA" -Duser.language=en -Duser.country=US -Xms3G -Xmx3G -XX:+UseG1GC --add-modules=jdk.incubator.vector -Dcom.mojang.eula.agree=true \
+"$JAVA" -Duser.language=en -Duser.country=US -Xms${HEAP:-3G} -Xmx${HEAP:-3G} -XX:+UseG1GC --add-modules=jdk.incubator.vector -Dcom.mojang.eula.agree=true \
   -Xlog:gc:file=gc.log:uptimemillis "$@" -jar server.jar nogui < in > out.log 2>&1 &
 PID=$!; exec 3> in
 trap 'kill $PID 2>/dev/null' EXIT
@@ -67,7 +67,7 @@ if [ -n "${WTEST:-}" ]; then # Bagimsiz dunya testi: sprint yok, TruvaBench'teki
   waitfor 'DUNYA TPS' 1 140 || { echo "DUNYA TESTI BITMEDI"; "$(dirname "$JAVA")/jstack" $PID > stack.txt; }
   echo stop >&3; exec 3>&-; for _ in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 0.5; done; kill $PID 2>/dev/null && echo "KAPANMADI"; trap - EXIT
   [ -n "${BOTS:-}" ] && { wait $BP; tail -2 bots.log; }
-  echo "== $TAG"; grep -E 'DUNYA|HATA' out.log | cut -c1-900; grep -E 'ERROR|Exception' out.log | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-220 | sort | uniq -c | sort -rn | head -8; exit 0
+  echo "== $TAG"; grep -E 'DUNYA|HATA|BEKLEME|verify: checked' out.log | cut -c1-900; grep -E 'ERROR|Exception' out.log | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-220 | sort | uniq -c | sort -rn | head -8; exit 0
 fi
 cpu() { awk '{print $14+$15}' /proc/$PID/stat; }
 echo "tick sprint $WARM" >&3; waitfor 'Sprint completed' 1 500 || { echo "isinma bitmedi"; exit 1; }

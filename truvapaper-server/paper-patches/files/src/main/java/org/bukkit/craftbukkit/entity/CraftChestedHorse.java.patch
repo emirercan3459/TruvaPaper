@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftChestedHorse.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftChestedHorse.java
+@@ -12,7 +_,7 @@
+ 
+     @Override
+     public AbstractChestedHorse getHandle() {
+-        return (AbstractChestedHorse) this.entity;
++        return (AbstractChestedHorse) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

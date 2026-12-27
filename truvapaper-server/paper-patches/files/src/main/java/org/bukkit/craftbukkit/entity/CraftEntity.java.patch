@@ -1,0 +1,80 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
+@@ -177,9 +_,17 @@
+     }
+ 
+     public Entity getHandle() {
++        return this.truvapaper$handle(); // TruvaPaper
++    }
++
++    // TruvaPaper start - plugins wait here if the world of the entity is still ticking
++    protected final Entity truvapaper$handle() {
++        if (net.truva.truvapaper.world.WorldThreads.active()) net.truva.truvapaper.world.WorldThreads.touch(this.entity);
+         return this.entity;
+     }
++    // TruvaPaper end
+ 
++    /** Does not wait for the world: only for values that never change or can be read at any time. */
+     public Entity getHandleRaw() {
+         return this.entity;
+     }
+@@ -241,7 +_,7 @@
+             CraftServer.excessiveVelEx = new Exception("Excessive velocity set detected: tried to set velocity of entity " + entity.getScoreboardName() + " id #" + getEntityId() + " to (" + velocity.getX() + "," + velocity.getY() + "," + velocity.getZ() + ").");
+         }
+         // Paper end
+-        this.entity.setDeltaMovement(CraftVector.toVec3(velocity));
++        this.truvapaper$handle().setDeltaMovement(CraftVector.toVec3(velocity)); // TruvaPaper
+         this.entity.syncVelocity = true;
+     }
+ 
+@@ -351,7 +_,7 @@
+             }
+         }
+ 
+-        return this.entity.teleport(new TeleportTransition(
++        return this.truvapaper$handle().teleport(new TeleportTransition( // TruvaPaper
+             ((CraftWorld) location.getWorld()).getHandle(),
+             CraftLocation.toVec3(location),
+             Vec3.ZERO,
+@@ -499,12 +_,12 @@
+ 
+     @Override
+     public void lockFreezeTicks(boolean locked) {
+-        this.entity.freezeLocked = locked;
++        this.truvapaper$handle().freezeLocked = locked; // TruvaPaper
+     }
+ 
+     @Override
+     public void remove() {
+-        this.entity.pluginRemoved = true;
++        this.truvapaper$handle().pluginRemoved = true; // TruvaPaper
+         this.entity.discard(this.getHandle().generation ? null : EntityRemoveEvent.Cause.PLUGIN);
+     }
+ 
+@@ -541,7 +_,7 @@
+ 
+     @Override
+     public void setPersistent(boolean persistent) {
+-        this.entity.persist = persistent;
++        this.truvapaper$handle().persist = persistent; // TruvaPaper
+     }
+ 
+     @Override
+@@ -796,7 +_,7 @@
+ 
+     @Override
+     public boolean isVisibleByDefault() {
+-        return this.getHandle().visibleByDefault;
++        return this.entity.visibleByDefault; // TruvaPaper
+     }
+ 
+     @Override
+@@ -1330,7 +_,7 @@
+     public boolean spawnAt(Location location, CreatureSpawnEvent.SpawnReason reason) {
+         Preconditions.checkNotNull(location, "location cannot be null");
+         Preconditions.checkNotNull(reason, "reason cannot be null");
+-        this.entity.setLevel(((CraftWorld) location.getWorld()).getHandle());
++        this.truvapaper$handle().setLevel(((CraftWorld) location.getWorld()).getHandle()); // TruvaPaper
+         this.entity.setPos(location.getX(), location.getY(), location.getZ());
+         this.entity.setRot(location.getYaw(), location.getPitch());
+         final boolean spawned = !this.entity.valid && this.entity.level().addFreshEntity(this.entity, reason);

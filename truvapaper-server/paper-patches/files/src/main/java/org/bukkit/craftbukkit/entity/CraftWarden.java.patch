@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftWarden.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftWarden.java
+@@ -17,7 +_,7 @@
+ 
+     @Override
+     public Warden getHandle() {
+-        return (Warden) this.entity;
++        return (Warden) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

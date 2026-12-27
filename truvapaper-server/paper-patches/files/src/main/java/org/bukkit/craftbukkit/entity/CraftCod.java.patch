@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftCod.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftCod.java
+@@ -11,6 +_,6 @@
+ 
+     @Override
+     public net.minecraft.world.entity.animal.fish.Cod getHandle() {
+-        return (net.minecraft.world.entity.animal.fish.Cod) this.entity;
++        return (net.minecraft.world.entity.animal.fish.Cod) this.truvapaper$handle(); // TruvaPaper
+     }
+ }

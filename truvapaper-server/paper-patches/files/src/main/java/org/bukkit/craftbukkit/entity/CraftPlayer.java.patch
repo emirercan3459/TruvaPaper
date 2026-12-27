@@ -1,0 +1,1207 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+@@ -259,10 +_,16 @@
+         this.firstPlayed = System.currentTimeMillis();
+     }
+ 
+-    @Override
+-    public ServerPlayer getHandle() {
++    // TruvaPaper start - sending a packet does not touch the world, so nobody has to wait for it
++    private ServerPlayer truvapaper$raw() {
+         return (ServerPlayer) this.entity;
+     }
++    // TruvaPaper end
++
++    @Override
++    public ServerPlayer getHandle() {
++        return (ServerPlayer) this.truvapaper$handle(); // TruvaPaper
++    }
+ 
+     @Override
+     public boolean equals(Object obj) {
+@@ -281,7 +_,7 @@
+     }
+ 
+     public GameProfile getProfile() {
+-        return this.getHandle().getGameProfile();
++        return this.truvapaper$raw().getGameProfile();
+     }
+ 
+     @Override
+@@ -296,7 +_,7 @@
+ 
+     @Override
+     public boolean isOp() {
+-        return this.server.getHandle().isOp(this.getHandle().nameAndId());
++        return this.server.getHandle().isOp(this.truvapaper$raw().nameAndId());
+     }
+ 
+     @Override
+@@ -304,9 +_,9 @@
+         if (value == this.isOp()) return;
+ 
+         if (value) {
+-            this.server.getHandle().op(this.getHandle().nameAndId());
++            this.server.getHandle().op(this.truvapaper$raw().nameAndId());
+         } else {
+-            this.server.getHandle().deop(this.getHandle().nameAndId());
++            this.server.getHandle().deop(this.truvapaper$raw().nameAndId());
+         }
+ 
+         this.perm.recalculatePermissions();
+@@ -326,7 +_,7 @@
+ 
+     @Override
+     public SocketAddress getSocketAddress() {
+-        if (this.getHandle().connection == null) return null;
++        if (this.truvapaper$raw().connection == null) return null;
+ 
+         return this.getHandle().connection.getRemoteAddress();
+     }
+@@ -343,7 +_,7 @@
+     // Paper start - Add API to get player's proxy address
+     @Override
+     public @Nullable InetSocketAddress getHAProxyAddress() {
+-        if (this.getHandle().connection == null) return null;
++        if (this.truvapaper$raw().connection == null) return null;
+ 
+         return this.getHandle().connection.connection.haProxyAddress instanceof final InetSocketAddress inetSocketAddress ? inetSocketAddress : null;
+     }
+@@ -371,13 +_,13 @@
+     // Paper start - Implement NetworkClient
+     @Override
+     public int getProtocolVersion() {
+-        if (this.getHandle().connection == null) return -1;
++        if (this.truvapaper$raw().connection == null) return -1;
+         return this.getHandle().connection.connection.protocolVersion;
+     }
+ 
+     @Override
+     public InetSocketAddress getVirtualHost() {
+-        if (this.getHandle().connection == null) return null;
++        if (this.truvapaper$raw().connection == null) return null;
+         return this.getHandle().connection.connection.virtualHost;
+     }
+     // Paper end
+@@ -400,10 +_,10 @@
+     public void sendRawMessage(UUID sender, String message) {
+         Preconditions.checkArgument(message != null, "message cannot be null");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         for (Component component : CraftChatMessage.fromString(message)) {
+-            this.getHandle().sendSystemMessage(component);
++            this.truvapaper$raw().sendSystemMessage(component); // TruvaPaper
+         }
+     }
+ 
+@@ -439,16 +_,16 @@
+     @Override
+     @Deprecated
+     public void sendActionBar(BaseComponent[] message) {
+-        if (getHandle().connection == null || message == null) return;
++        if (this.truvapaper$raw().connection == null || message == null) return;
+         net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket packet = new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(org.bukkit.craftbukkit.util.CraftChatMessage.bungeeToVanilla(message));
+-        getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+     @Deprecated
+     public void sendActionBar(String message) {
+-        if (getHandle().connection == null || message == null || message.isEmpty()) return;
+-        getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(CraftChatMessage.fromStringOrNull(message)));
++        if (this.truvapaper$raw().connection == null || message == null || message.isEmpty()) return;
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(CraftChatMessage.fromStringOrNull(message)));
+     }
+ 
+     @Override
+@@ -485,13 +_,13 @@
+ 
+     @Override
+     public void setTitleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks) {
+-        getHandle().connection.send(new ClientboundSetTitlesAnimationPacket(fadeInTicks, stayTicks, fadeOutTicks));
++        this.truvapaper$raw().connection.send(new ClientboundSetTitlesAnimationPacket(fadeInTicks, stayTicks, fadeOutTicks));
+     }
+ 
+     @Override
+     public void setSubtitle(BaseComponent[] subtitle) {
+         final ClientboundSetSubtitleTextPacket packet = new ClientboundSetSubtitleTextPacket(org.bukkit.craftbukkit.util.CraftChatMessage.bungeeToVanilla(subtitle));
+-        getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -502,7 +_,7 @@
+     @Override
+     public void showTitle(BaseComponent[] title) {
+         final ClientboundSetTitleTextPacket packet = new ClientboundSetTitleTextPacket(org.bukkit.craftbukkit.util.CraftChatMessage.bungeeToVanilla(title));
+-        getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -544,7 +_,7 @@
+ 
+     @Override
+     public void hideTitle() {
+-        getHandle().connection.send(new ClientboundClearTitlesPacket(false));
++        this.truvapaper$raw().connection.send(new ClientboundClearTitlesPacket(false));
+     }
+     // Paper end
+ 
+@@ -564,7 +_,7 @@
+     @Override
+     public void playerListName(net.kyori.adventure.text.Component name) {
+         getHandle().listName = name == null ? null : io.papermc.paper.adventure.PaperAdventure.asVanilla(name);
+-        if (getHandle().connection == null) return; // Updates are possible before the player has fully joined
++        if (this.truvapaper$raw().connection == null) return; // Updates are possible before the player has fully joined
+         for (ServerPlayer player : server.getHandle().getPlayers()) {
+             if (player.getBukkitEntity().canSee(this)) {
+                 player.connection.send(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, getHandle()));
+@@ -600,7 +_,7 @@
+             name = this.getName();
+         }
+         this.getHandle().listName = name.equals(this.getName()) ? null : useMM ? io.papermc.paper.adventure.PaperAdventure.asVanilla(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(name)) : CraftChatMessage.fromStringOrNull(name); // Purpur - AFK API
+-        if (this.getHandle().connection == null) return; // Paper - Updates are possible before the player has fully joined
++        if (this.truvapaper$raw().connection == null) return; // Paper - Updates are possible before the player has fully joined
+         for (ServerPlayer player : this.server.getHandle().getPlayers()) {
+             if (player.getBukkitEntity().canSee(this)) {
+                 player.connection.send(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, this.getHandle()));
+@@ -619,7 +_,7 @@
+ 
+         this.getHandle().listOrder = order;
+         // Paper start - Send update packet
+-        if (getHandle().connection == null) return; // Updates are possible before the player has fully joined
++        if (this.truvapaper$raw().connection == null) return; // Updates are possible before the player has fully joined
+         for (ServerPlayer player : server.getHandle().getPlayers()) {
+             if (player.getBukkitEntity().canSee(this)) {
+                 player.connection.send(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LIST_ORDER, getHandle()));
+@@ -661,10 +_,10 @@
+     }
+ 
+     private void updatePlayerListHeaderFooter() {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         ClientboundTabListPacket packet = new ClientboundTabListPacket(io.papermc.paper.adventure.PaperAdventure.asVanillaNullToEmpty(this.playerListHeader), io.papermc.paper.adventure.PaperAdventure.asVanillaNullToEmpty(this.playerListFooter)); // Paper - adventure
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -715,7 +_,7 @@
+ 
+     @Override
+     public void addAdditionalChatCompletions(@NonNull Collection<String> completions) {
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket(
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket(
+             net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket.Action.ADD,
+             new ArrayList<>(completions)
+         ));
+@@ -723,7 +_,7 @@
+ 
+     @Override
+     public void removeAdditionalChatCompletions(@NonNull Collection<String> completions) {
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket(
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket(
+             net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket.Action.REMOVE,
+             new ArrayList<>(completions)
+         ));
+@@ -733,10 +_,10 @@
+     public void setCompassTarget(Location loc) {
+         Preconditions.checkArgument(loc != null, "Location cannot be null");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         // Do not directly assign here, from the packethandler we'll assign it.
+-        this.getHandle().connection.send(new ClientboundSetDefaultSpawnPositionPacket(
++        this.truvapaper$raw().connection.send(new ClientboundSetDefaultSpawnPositionPacket(
+             LevelData.RespawnData.of(
+                 ((CraftWorld) loc.getWorld()).getHandle().dimension(),
+                 CraftLocation.toBlockPos(loc),
+@@ -755,7 +_,7 @@
+     public void chat(String msg) {
+         Preconditions.checkArgument(msg != null, "msg cannot be null");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         // Paper start - Improve chat handling
+         if (ServerGamePacketListenerImpl.isChatMessageIllegal(msg)) {
+@@ -785,7 +_,7 @@
+         Preconditions.checkArgument(instrument != null, "Instrument cannot be null");
+         Preconditions.checkArgument(note != null, "Note cannot be null");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         Sound instrumentSound = instrument.getSound();
+         if (instrumentSound == null) return;
+@@ -794,7 +_,7 @@
+         final net.minecraft.world.level.block.state.properties.NoteBlockInstrument noteBlockInstrument = CraftBlockData.toVanilla(instrument, net.minecraft.world.level.block.state.properties.NoteBlockInstrument.class);
+         final float pitch = noteBlockInstrument.isTunable() ? note.getPitch() : 1.0f;
+         // Paper end
+-        this.getHandle().connection.send(new ClientboundSoundPacket(CraftSound.bukkitToMinecraftHolder(instrumentSound), net.minecraft.sounds.SoundSource.RECORDS, loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), 3.0f, pitch, this.getHandle().getRandom().nextLong()));
++        this.truvapaper$raw().connection.send(new ClientboundSoundPacket(CraftSound.bukkitToMinecraftHolder(instrumentSound), net.minecraft.sounds.SoundSource.RECORDS, loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), 3.0f, pitch, this.getHandle().getRandom().nextLong()));
+     }
+ 
+     @Override
+@@ -809,14 +_,14 @@
+ 
+     @Override
+     public void playSound(Location loc, Sound sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
+-        if (loc == null || sound == null || category == null || this.getHandle().connection == null) return;
++        if (loc == null || sound == null || category == null || this.truvapaper$raw().connection == null) return;
+ 
+         this.playSound0(loc, CraftSound.bukkitToMinecraftHolder(sound), net.minecraft.sounds.SoundSource.valueOf(category.name()), volume, pitch, seed);
+     }
+ 
+     @Override
+     public void playSound(Location loc, String sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
+-        if (loc == null || sound == null || category == null || this.getHandle().connection == null) return;
++        if (loc == null || sound == null || category == null || this.truvapaper$raw().connection == null) return;
+ 
+         this.playSound0(loc, Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.parse(sound))), net.minecraft.sounds.SoundSource.valueOf(category.name()), volume, pitch, seed);
+     }
+@@ -824,10 +_,10 @@
+     private void playSound0(Location loc, Holder<SoundEvent> soundEffectHolder, net.minecraft.sounds.SoundSource categoryNMS, float volume, float pitch, long seed) {
+         Preconditions.checkArgument(loc != null, "Location cannot be null");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         ClientboundSoundPacket packet = new ClientboundSoundPacket(soundEffectHolder, categoryNMS, loc.getX(), loc.getY(), loc.getZ(), volume, pitch, seed);
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -842,14 +_,14 @@
+ 
+     @Override
+     public void playSound(org.bukkit.entity.Entity entity, Sound sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
+-        if (!(entity instanceof CraftEntity) || sound == null || category == null || this.getHandle().connection == null) return;
++        if (!(entity instanceof CraftEntity) || sound == null || category == null || this.truvapaper$raw().connection == null) return;
+ 
+         this.playSound0(entity, CraftSound.bukkitToMinecraftHolder(sound), net.minecraft.sounds.SoundSource.valueOf(category.name()), volume, pitch, seed);
+     }
+ 
+     @Override
+     public void playSound(org.bukkit.entity.Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
+-        if (!(entity instanceof CraftEntity) || sound == null || category == null || this.getHandle().connection == null) return;
++        if (!(entity instanceof CraftEntity) || sound == null || category == null || this.truvapaper$raw().connection == null) return;
+ 
+         this.playSound0(entity, Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.parse(sound))), net.minecraft.sounds.SoundSource.valueOf(category.name()), volume, pitch, seed);
+     }
+@@ -859,32 +_,32 @@
+         Preconditions.checkArgument(soundEffectHolder != null, "Holder of SoundEffect cannot be null");
+         Preconditions.checkArgument(categoryNMS != null, "SoundCategory cannot be null");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         if (!(entity instanceof CraftEntity craftEntity)) return;
+ 
+         ClientboundSoundEntityPacket packet = new ClientboundSoundEntityPacket(soundEffectHolder, categoryNMS, craftEntity.getHandle(), volume, pitch, seed);
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+     public void stopSound(String sound, org.bukkit.SoundCategory category) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+-        this.getHandle().connection.send(new ClientboundStopSoundPacket(Identifier.parse(sound), category == null ? net.minecraft.sounds.SoundSource.MASTER : net.minecraft.sounds.SoundSource.valueOf(category.name())));
++        this.truvapaper$raw().connection.send(new ClientboundStopSoundPacket(Identifier.parse(sound), category == null ? net.minecraft.sounds.SoundSource.MASTER : net.minecraft.sounds.SoundSource.valueOf(category.name())));
+     }
+ 
+     @Override
+     public void stopSound(org.bukkit.SoundCategory category) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+-        this.getHandle().connection.send(new ClientboundStopSoundPacket(null, net.minecraft.sounds.SoundSource.valueOf(category.name())));
++        this.truvapaper$raw().connection.send(new ClientboundStopSoundPacket(null, net.minecraft.sounds.SoundSource.valueOf(category.name())));
+     }
+ 
+     @Override
+     public void stopAllSounds() {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+-        this.getHandle().connection.send(new ClientboundStopSoundPacket(null, null));
++        this.truvapaper$raw().connection.send(new ClientboundStopSoundPacket(null, null));
+     }
+ 
+     @Override
+@@ -892,11 +_,11 @@
+         Preconditions.checkArgument(effect != null, "Effect cannot be null");
+         Preconditions.checkArgument(loc != null, "Location cannot be null");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         int packetData = effect.getId();
+         ClientboundLevelEventPacket packet = new ClientboundLevelEventPacket(packetData, CraftLocation.toBlockPos(loc), data, false);
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -924,23 +_,23 @@
+ 
+     @Override
+     public void sendBlockChange(Location loc, Material material, byte data) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         ClientboundBlockUpdatePacket packet = new ClientboundBlockUpdatePacket(CraftLocation.toBlockPos(loc), CraftMagicNumbers.getBlock(material, data));
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+     public void sendBlockChange(Location loc, BlockData block) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         ClientboundBlockUpdatePacket packet = new ClientboundBlockUpdatePacket(CraftLocation.toBlockPos(loc), ((CraftBlockData) block).getState());
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+     public void sendMultiBlockChange(final Map<? extends io.papermc.paper.math.Position, BlockData> blockChanges) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         Map<SectionPos, it.unimi.dsi.fastutil.shorts.Short2ObjectMap<net.minecraft.world.level.block.state.BlockState>> sectionMap = new HashMap<>();
+ 
+@@ -958,7 +_,7 @@
+             it.unimi.dsi.fastutil.shorts.Short2ObjectMap<net.minecraft.world.level.block.state.BlockState> blockData = entry.getValue();
+ 
+             net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket packet = new net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket(sectionPos, blockData);
+-            this.getHandle().connection.send(packet);
++            this.truvapaper$raw().connection.send(packet);
+         }
+     }
+ 
+@@ -966,7 +_,7 @@
+     public void sendBlockChanges(Collection<BlockState> blocks) {
+         Preconditions.checkArgument(blocks != null, "blocks must not be null");
+ 
+-        if (this.getHandle().connection == null || blocks.isEmpty()) {
++        if (this.truvapaper$raw().connection == null || blocks.isEmpty()) {
+             return;
+         }
+ 
+@@ -989,7 +_,7 @@
+         for (Map.Entry<SectionPos, ChunkSectionChanges> entry : changes.entrySet()) {
+             ChunkSectionChanges chunkChanges = entry.getValue();
+             ClientboundSectionBlocksUpdatePacket packet = new ClientboundSectionBlocksUpdatePacket(entry.getKey(), chunkChanges.positions(), chunkChanges.blockData().toArray(net.minecraft.world.level.block.state.BlockState[]::new));
+-            this.getHandle().connection.send(packet);
++            this.truvapaper$raw().connection.send(packet);
+         }
+     }
+ 
+@@ -1042,9 +_,9 @@
+ 
+     @Override
+     public void sendBlockHighlight(Location location, int duration, String text, int argb) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         // Purpur - TODO: NOOP until further notice
+-        //this.getHandle().connection.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(new net.minecraft.network.protocol.common.custom.GameTestAddMarkerDebugPayload(org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(location), argb, text, duration)));
++        //this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(new net.minecraft.network.protocol.common.custom.GameTestAddMarkerDebugPayload(org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(location), argb, text, duration)));
+     }
+ 
+     @Override
+@@ -1060,17 +_,17 @@
+ 
+     @Override
+     public void clearBlockHighlights() {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         // Purpur - TODO: NOOP until further notice
+-        //this.getHandle().connection.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(new net.minecraft.network.protocol.common.custom.GameTestClearMarkersDebugPayload()));
++        //this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(new net.minecraft.network.protocol.common.custom.GameTestClearMarkersDebugPayload()));
+     }
+     // Purpur end - Debug Marker API
+ 
+     // Purpur start - Death screen API
+     @Override
+     public void sendDeathScreen(net.kyori.adventure.text.Component message) {
+-        if (this.getHandle().connection == null) return;
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(getEntityId(), io.papermc.paper.adventure.PaperAdventure.asVanilla(message)));
++        if (this.truvapaper$raw().connection == null) return;
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(getEntityId(), io.papermc.paper.adventure.PaperAdventure.asVanilla(message)));
+     }
+     // Purpur end - Death screen API
+ 
+@@ -1085,7 +_,7 @@
+         Preconditions.checkArgument(loc != null, "loc must not be null");
+         Preconditions.checkArgument(progress >= 0.0 && progress <= 1.0, "progress must be between 0.0 and 1.0 (inclusive)");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         int stage = (int) (9 * progress); // There are 0 - 9 damage states
+         if (progress == 0.0F) {
+@@ -1093,13 +_,13 @@
+         }
+ 
+         ClientboundBlockDestructionPacket packet = new ClientboundBlockDestructionPacket(sourceId, CraftLocation.toBlockPos(loc), stage);
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     // Paper start
+     @Override
+     public void sendSignChange(Location loc, @Nullable List<? extends net.kyori.adventure.text.Component> lines, DyeColor color, boolean hasGlowingText) {
+-        if (getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+         if (lines == null) {
+@@ -1120,7 +_,7 @@
+         Preconditions.checkArgument(loc != null, "Location cannot be null");
+         Preconditions.checkArgument(color != null, "DyeColor cannot be null");
+         Preconditions.checkArgument(lines == null || lines.length >= SignText.LINES, "Must have at least %s lines (%s)", SignText.LINES, lines.length);
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         if (lines == null) {
+             lines = new String[SignText.LINES];
+@@ -1145,7 +_,7 @@
+         }
+         sign.setText(mutableText.asImmutable(), SignTextSlot.FRONT);
+ 
+-        this.getHandle().connection.send(new ClientboundBlockEntityDataPacket(sign.getBlockPos(), sign.getType(), sign.getUpdateTag(this.getHandle().registryAccess())));
++        this.truvapaper$raw().connection.send(new ClientboundBlockEntityDataPacket(sign.getBlockPos(), sign.getType(), sign.getUpdateTag(this.getHandle().registryAccess())));
+     }
+ 
+     @Override
+@@ -1153,10 +_,10 @@
+         Preconditions.checkArgument(location != null, "Location can not be null");
+         Preconditions.checkArgument(tileState != null, "TileState can not be null");
+ 
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         CraftBlockEntityState<?> craftState = ((CraftBlockEntityState<?>) tileState);
+-        this.getHandle().connection.send(craftState.getUpdatePacket(location));
++        this.truvapaper$raw().connection.send(craftState.getUpdatePacket(location));
+     }
+ 
+     @Override
+@@ -1170,7 +_,7 @@
+         Preconditions.checkArgument(items != null, "items cannot be null");
+         Preconditions.checkArgument(!items.isEmpty(), "items cannot be empty");
+ 
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+ 
+@@ -1182,7 +_,7 @@
+             equipment.add(new Pair<>(CraftEquipmentSlot.getNMS(slot), CraftItemStack.asNMSCopy(entry.getValue())));
+         }
+ 
+-        this.getHandle().connection.send(new ClientboundSetEquipmentPacket(entity.getEntityId(), equipment));
++        this.truvapaper$raw().connection.send(new ClientboundSetEquipmentPacket(entity.getEntityId(), equipment));
+     }
+ 
+     @Override
+@@ -1190,11 +_,11 @@
+         Preconditions.checkArgument(entity != null, "Entity cannot be null");
+         Preconditions.checkArgument(effect != null, "Effect cannot be null");
+ 
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+ 
+-        this.getHandle().connection.send(new ClientboundUpdateMobEffectPacket(entity.getEntityId(), CraftPotionUtil.fromBukkit(effect), true));
++        this.truvapaper$raw().connection.send(new ClientboundUpdateMobEffectPacket(entity.getEntityId(), CraftPotionUtil.fromBukkit(effect), true));
+     }
+ 
+     @Override
+@@ -1202,11 +_,11 @@
+         Preconditions.checkArgument(entity != null, "Entity cannot be null");
+         Preconditions.checkArgument(type != null, "Type cannot be null");
+ 
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+ 
+-        this.getHandle().connection.send(new ClientboundRemoveMobEffectPacket(entity.getEntityId(), CraftPotionEffectType.bukkitToMinecraftHolder(type)));
++        this.truvapaper$raw().connection.send(new ClientboundRemoveMobEffectPacket(entity.getEntityId(), CraftPotionEffectType.bukkitToMinecraftHolder(type)));
+     }
+ 
+     @Override
+@@ -1250,27 +_,27 @@
+         return new BorderChangeListener() {
+             @Override
+             public void onSetSize(net.minecraft.world.level.border.WorldBorder border, double newSize) {
+-                CraftPlayer.this.getHandle().connection.send(new ClientboundSetBorderSizePacket(border));
++                CraftPlayer.this.truvapaper$raw().connection.send(new ClientboundSetBorderSizePacket(border));
+             }
+ 
+             @Override
+             public void onLerpSize(net.minecraft.world.level.border.WorldBorder border, double fromSize, double targetSize, long ticks, long gameTime) {
+-                CraftPlayer.this.getHandle().connection.send(new ClientboundSetBorderLerpSizePacket(border));
++                CraftPlayer.this.truvapaper$raw().connection.send(new ClientboundSetBorderLerpSizePacket(border));
+             }
+ 
+             @Override
+             public void onSetCenter(net.minecraft.world.level.border.WorldBorder border, double x, double z) {
+-                CraftPlayer.this.getHandle().connection.send(new ClientboundSetBorderCenterPacket(border));
++                CraftPlayer.this.truvapaper$raw().connection.send(new ClientboundSetBorderCenterPacket(border));
+             }
+ 
+             @Override
+             public void onSetWarningTime(net.minecraft.world.level.border.WorldBorder border, int time) {
+-                CraftPlayer.this.getHandle().connection.send(new ClientboundSetBorderWarningDelayPacket(border));
++                CraftPlayer.this.truvapaper$raw().connection.send(new ClientboundSetBorderWarningDelayPacket(border));
+             }
+ 
+             @Override
+             public void onSetWarningBlocks(net.minecraft.world.level.border.WorldBorder border, int blocks) {
+-                CraftPlayer.this.getHandle().connection.send(new ClientboundSetBorderWarningDistancePacket(border));
++                CraftPlayer.this.truvapaper$raw().connection.send(new ClientboundSetBorderWarningDistancePacket(border));
+             }
+ 
+             @Override
+@@ -1287,7 +_,7 @@
+ 
+     @Override
+     public void sendMap(MapView map) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         RenderData data = ((CraftMapView) map).render(this);
+         Collection<MapDecoration> icons = new ArrayList<MapDecoration>();
+@@ -1298,7 +_,7 @@
+         }
+ 
+         ClientboundMapItemDataPacket packet = new ClientboundMapItemDataPacket(new MapId(map.getId()), map.getScale().getValue(), map.isLocked(), icons, new MapItemSavedData.MapPatch(0, 0, 128, 128, data.buffer));
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -1308,7 +_,7 @@
+     }
+     public void sendHurtAnimation(float yaw, org.bukkit.entity.Entity target) {
+         // Paper end - Add target entity to sendHurtAnimation
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+ 
+@@ -1317,18 +_,18 @@
+          * This makes no sense. We'll add 90 to it so that 0 = front, clockwise from there.
+          */
+         float actualYaw = yaw + 90;
+-        this.getHandle().connection.send(new ClientboundHurtAnimationPacket(target.getEntityId(), actualYaw)); // Paper - Add target entity to sendHurtAnimation
++        this.truvapaper$raw().connection.send(new ClientboundHurtAnimationPacket(target.getEntityId(), actualYaw)); // Paper - Add target entity to sendHurtAnimation
+     }
+ 
+     @Override
+     public void sendLinks(ServerLinks links) {
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+         Preconditions.checkArgument(links != null, "links cannot be null");
+ 
+         net.minecraft.server.ServerLinks nms = ((CraftServerLinks) links).getServerLinks();
+-        this.getHandle().connection.send(new ClientboundServerLinksPacket(nms.untrust()));
++        this.truvapaper$raw().connection.send(new ClientboundServerLinksPacket(nms.untrust()));
+     }
+ 
+     @Override
+@@ -1347,18 +_,18 @@
+     }
+ 
+     private void sendCustomChatCompletionPacket(Collection<String> completions, ClientboundCustomChatCompletionsPacket.Action action) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         ClientboundCustomChatCompletionsPacket packet = new ClientboundCustomChatCompletionsPacket(action, new ArrayList<>(completions));
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     // Paper start
+     @Override
+     public void showWinScreen() {
+-        if (getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         var packet = new ClientboundGameEventPacket(ClientboundGameEventPacket.WIN_GAME, 1);
+-        getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -1374,14 +_,14 @@
+ 
+     @Override
+     public void setRotation(float yaw, float pitch) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         super.setRotation(yaw, pitch);
+     }
+ 
+     @Override
+     public void setRotation(@NonNull Angle yaw, @NonNull Angle pitch) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         super.setRotation(yaw, pitch);
+     }
+@@ -1412,7 +_,7 @@
+ 
+     @Override
+     protected boolean teleport0(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... flags) {
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return false;
+         }
+         // Minecraft does not currently support teleporting players between worlds with passengers.
+@@ -1446,7 +_,7 @@
+ 
+     @Override
+     public void loadData() {
+-        this.server.getHandle().playerIo.load(this.getHandle().nameAndId())
++        this.server.getHandle().playerIo.load(this.truvapaper$raw().nameAndId())
+             .map(tag -> TagValueInput.create(ProblemReporter.DISCARDING, this.server.getServer().registryAccess(), tag))
+             .ifPresent(this.getHandle()::load);
+     }
+@@ -1639,11 +_,11 @@
+         this.getHandle().relativeTime = tickTime;
+ 
+         final ServerLevel level = this.getHandle().level();
+-        if (this.getHandle().connection == null || level.dimensionType().defaultClock().isEmpty()) {
++        if (this.truvapaper$raw().connection == null || level.dimensionType().defaultClock().isEmpty()) {
+             return;
+         }
+ 
+-        this.getHandle().connection.send(level.clockManager().createFullSyncPacket(this.getHandle()));
++        this.truvapaper$raw().connection.send(level.clockManager().createFullSyncPacket(this.getHandle()));
+     }
+ 
+     @Override
+@@ -1752,22 +_,22 @@
+ 
+     @Override
+     public boolean isWhitelisted() {
+-        return this.server.getHandle().getWhiteList().isWhiteListed(this.getHandle().nameAndId());
++        return this.server.getHandle().getWhiteList().isWhiteListed(this.truvapaper$raw().nameAndId());
+     }
+ 
+     @Override
+     public void setWhitelisted(boolean value) {
+         if (value) {
+-            this.server.getHandle().getWhiteList().add(new UserWhiteListEntry(this.getHandle().nameAndId()));
++            this.server.getHandle().getWhiteList().add(new UserWhiteListEntry(this.truvapaper$raw().nameAndId()));
+         } else {
+-            this.server.getHandle().getWhiteList().remove(this.getHandle().nameAndId());
++            this.server.getHandle().getWhiteList().remove(this.truvapaper$raw().nameAndId());
+         }
+     }
+ 
+     @Override
+     public void setGameMode(GameMode mode) {
+         Preconditions.checkArgument(mode != null, "GameMode cannot be null");
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         this.getHandle().setGameMode(GameType.byId(mode.getValue()), org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.PLUGIN, null); // Paper - Expand PlayerGameModeChangeEvent
+     }
+@@ -1917,12 +_,12 @@
+         Preconditions.checkArgument(progress >= 0.0 && progress <= 1.0, "Experience progress must be between 0.0 and 1.0 (%s)", progress);
+         Preconditions.checkArgument(level >= 0, "Experience level must not be negative (%s)", level);
+ 
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+ 
+         ClientboundSetExperiencePacket packet = new ClientboundSetExperiencePacket(progress, this.getTotalExperience(), level);
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     private static @Nullable WeakReference<Plugin> getPluginWeakReference(@Nullable Plugin plugin) {
+@@ -1945,7 +_,7 @@
+ 
+     private void hideEntity0(@Nullable Plugin plugin, org.bukkit.entity.Entity entity) {
+         Preconditions.checkArgument(entity != null, "Entity hidden cannot be null");
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         if (this.equals(entity)) return;
+ 
+         boolean shouldHide;
+@@ -1995,7 +_,7 @@
+         if (other instanceof ServerPlayer) {
+             ServerPlayer otherPlayer = (ServerPlayer) other;
+             if (this.getHandle().sentListPacket && otherPlayer.sentListPacket) {
+-                this.getHandle().connection.send(new ClientboundPlayerInfoRemovePacket(List.of(otherPlayer.getUUID())));
++                this.truvapaper$raw().connection.send(new ClientboundPlayerInfoRemovePacket(List.of(otherPlayer.getUUID())));
+             }
+         }
+     }
+@@ -2027,7 +_,7 @@
+ 
+     private void showEntity0(@Nullable Plugin plugin, org.bukkit.entity.Entity entity) {
+         Preconditions.checkArgument(entity != null, "Entity show cannot be null");
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         if (this.equals(entity)) return;
+ 
+         boolean shouldShow;
+@@ -2071,7 +_,7 @@
+                 original = otherPlayer.getUUID();
+                 otherPlayer.setUUID(uuidOverride);
+             }
+-            this.getHandle().connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(otherPlayer), this.getHandle())); // Paper - Add Listing API for Player
++            this.truvapaper$raw().connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(otherPlayer), this.getHandle())); // Paper - Add Listing API for Player
+             if (original != null) otherPlayer.setUUID(original); // Paper - uuid override
+         }
+ 
+@@ -2191,11 +_,11 @@
+     @Override
+     public boolean unlistPlayer(@NonNull Player other) {
+         Preconditions.checkNotNull(other, "hidden entity cannot be null");
+-        if (this.getHandle().connection == null) return false;
++        if (this.truvapaper$raw().connection == null) return false;
+         if (!this.canSee(other)) return false;
+ 
+         if (unlistedEntities.add(other.getUniqueId())) {
+-            this.getHandle().connection.send(ClientboundPlayerInfoUpdatePacket.updateListed(other.getUniqueId(), false));
++            this.truvapaper$raw().connection.send(ClientboundPlayerInfoUpdatePacket.updateListed(other.getUniqueId(), false));
+             return true;
+         } else {
+             return false;
+@@ -2205,11 +_,11 @@
+     @Override
+     public boolean listPlayer(@NonNull Player other) {
+         Preconditions.checkNotNull(other, "hidden entity cannot be null");
+-        if (this.getHandle().connection == null) return false;
++        if (this.truvapaper$raw().connection == null) return false;
+         if (!this.canSee(other)) throw new IllegalStateException("Player cannot see other player");
+ 
+         if (this.unlistedEntities.remove(other.getUniqueId())) {
+-            this.getHandle().connection.send(ClientboundPlayerInfoUpdatePacket.updateListed(other.getUniqueId(), true));
++            this.truvapaper$raw().connection.send(ClientboundPlayerInfoUpdatePacket.updateListed(other.getUniqueId(), true));
+             return true;
+         } else {
+             return false;
+@@ -2326,7 +_,7 @@
+     @Override
+     public void sendPluginMessage(Plugin source, String channel, byte[] message) {
+         StandardMessenger.validatePluginMessage(this.server.getMessenger(), source, channel, message);
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         if (this.channels().contains(channel)) {
+             Identifier id = Identifier.parse(StandardMessenger.validateAndCorrectChannel(channel));
+@@ -2336,7 +_,7 @@
+ 
+     private void sendCustomPayload(Identifier id, byte[] message) {
+         ClientboundCustomPayloadPacket packet = new ClientboundCustomPayloadPacket(new DiscardedPayload(id, message));
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -2385,18 +_,18 @@
+         } else {
+             hash = "";
+         }
+-        this.getHandle().connection.send(new ClientboundResourcePackPopPacket(Optional.empty()));
+-        this.getHandle().connection.send(new ClientboundResourcePackPushPacket(uuid, url, hash, force, Optional.ofNullable(prompt).map(io.papermc.paper.adventure.PaperAdventure::asVanilla)));
++        this.truvapaper$raw().connection.send(new ClientboundResourcePackPopPacket(Optional.empty()));
++        this.truvapaper$raw().connection.send(new ClientboundResourcePackPushPacket(uuid, url, hash, force, Optional.ofNullable(prompt).map(io.papermc.paper.adventure.PaperAdventure::asVanilla)));
+     }
+ 
+     @SuppressWarnings({"unchecked", "rawtypes"})
+     void sendBundle(final List<? extends net.minecraft.network.protocol.Packet<? extends net.minecraft.network.protocol.common.ClientCommonPacketListener>> packet) {
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundBundlePacket((List) packet));
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundBundlePacket((List) packet));
+     }
+ 
+     @Override
+     public void sendResourcePacks(final net.kyori.adventure.resource.ResourcePackRequest request) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         final List<ClientboundResourcePackPushPacket> packs = new java.util.ArrayList<>(request.packs().size());
+         if (request.replace()) {
+             this.clearResourcePacks();
+@@ -2415,33 +_,33 @@
+ 
+     @Override
+     public void removeResourcePacks(final UUID id, final UUID... others) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         this.sendBundle(net.kyori.adventure.util.MonkeyBars.nonEmptyArrayToList(pack -> new ClientboundResourcePackPopPacket(Optional.of(pack)), id, others));
+     }
+ 
+     @Override
+     public void clearResourcePacks() {
+-        if (this.getHandle().connection == null) return;
+-        this.getHandle().connection.send(new ClientboundResourcePackPopPacket(Optional.empty()));
++        if (this.truvapaper$raw().connection == null) return;
++        this.truvapaper$raw().connection.send(new ClientboundResourcePackPopPacket(Optional.empty()));
+     }
+     // Paper end - adventure
+ 
+     @Override
+     public void showDialog(final DialogLike dialog) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         this.getHandle().openDialog(PaperDialog.bukkitToMinecraftHolder((Dialog) dialog));
+     }
+ 
+     @Override
+     public void closeDialog() {
+-        if (this.getHandle().connection == null) return;
+-        this.getHandle().connection.send(ClientboundClearDialogPacket.INSTANCE);
++        if (this.truvapaper$raw().connection == null) return;
++        this.truvapaper$raw().connection.send(ClientboundClearDialogPacket.INSTANCE);
+     }
+ 
+     // Paper start - more resource pack API
+     @Override
+     public org.bukkit.event.player.PlayerResourcePackStatusEvent.Status getResourcePackStatus() {
+-        if (this.getHandle().connection == null) throw new UnsupportedOperationException("Too early to call this method at this stage");
++        if (this.truvapaper$raw().connection == null) throw new UnsupportedOperationException("Too early to call this method at this stage");
+         return this.getHandle().connection.connection.resourcePackStatus;
+     }
+     // Paper end - more resource pack API
+@@ -2449,28 +_,28 @@
+     @Override
+     public void removeResourcePack(UUID id) {
+         Preconditions.checkArgument(id != null, "Resource pack id cannot be null");
+-        if (this.getHandle().connection == null) return;
+-        this.getHandle().connection.send(new ClientboundResourcePackPopPacket(Optional.of(id)));
++        if (this.truvapaper$raw().connection == null) return;
++        this.truvapaper$raw().connection.send(new ClientboundResourcePackPopPacket(Optional.of(id)));
+     }
+ 
+     @Override
+     public void removeResourcePacks() {
+-        if (this.getHandle().connection == null) return;
+-        this.getHandle().connection.send(new ClientboundResourcePackPopPacket(Optional.empty()));
++        if (this.truvapaper$raw().connection == null) return;
++        this.truvapaper$raw().connection.send(new ClientboundResourcePackPopPacket(Optional.empty()));
+     }
+ 
+     private void handlePushResourcePack(ClientboundResourcePackPushPacket resourcePackPushPacket, boolean resetBeforePush) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         if (resetBeforePush) {
+             this.removeResourcePacks();
+         }
+-        this.getHandle().connection.send(resourcePackPushPacket);
++        this.truvapaper$raw().connection.send(resourcePackPushPacket);
+     }
+ 
+     @Override
+     public Set<String> channels() {
+-        if (this.getHandle().connection == null) return new HashSet<>();
++        if (this.truvapaper$raw().connection == null) return new HashSet<>();
+ 
+         return this.getHandle().connection.pluginMessagerChannels;
+     }
+@@ -2481,7 +_,7 @@
+     }
+ 
+     public void sendSupportedChannels() {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         Set<String> listening = this.server.getMessenger().getIncomingChannels();
+ 
+         if (!listening.isEmpty()) {
+@@ -2581,7 +_,7 @@
+ 
+     @Override
+     public void resetFlyingTicks() {
+-        if (getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+ 
+@@ -2671,7 +_,7 @@
+     @Override
+     public void setScoreboard(Scoreboard scoreboard) {
+         Preconditions.checkArgument(scoreboard != null, "Scoreboard cannot be null");
+-        Preconditions.checkState(this.getHandle().connection != null, "Cannot set scoreboard yet (invalid player connection)");
++        Preconditions.checkState(this.truvapaper$raw().connection != null, "Cannot set scoreboard yet (invalid player connection)");
+         if (!(scoreboard instanceof CraftScoreboard craftScoreboard)) {
+             throw new IllegalArgumentException("Cannot set player scoreboard to an unregistered Scoreboard");
+         }
+@@ -2724,8 +_,8 @@
+ 
+     public void updateScaledHealth(boolean sendHealth) {
+         // SPIGOT-3813: Attributes before health
+-        if (this.getHandle().connection != null) {
+-            this.getHandle().connection.send(new ClientboundUpdateAttributesPacket(this.getHandle().getId(), Set.of(this.getScaledMaxHealth())));
++        if (this.truvapaper$raw().connection != null) {
++            this.truvapaper$raw().connection.send(new ClientboundUpdateAttributesPacket(this.getHandle().getId(), Set.of(this.getScaledMaxHealth())));
+             if (sendHealth) {
+                 this.sendHealthUpdate();
+             }
+@@ -2737,7 +_,7 @@
+ 
+     @Override
+     public void sendHealthUpdate(double health, int foodLevel, float saturation) {
+-        this.getHandle().connection.send(new ClientboundSetHealthPacket((float) health, foodLevel, saturation));
++        this.truvapaper$raw().connection.send(new ClientboundSetHealthPacket((float) health, foodLevel, saturation));
+     }
+ 
+     @Override
+@@ -2748,7 +_,7 @@
+         if (this.getHandle().queueHealthUpdatePacket) {
+             this.getHandle().queuedHealthUpdatePacket = packet;
+         } else {
+-            this.getHandle().connection.send(packet);
++            this.truvapaper$raw().connection.send(packet);
+         }
+         // Paper end
+     }
+@@ -2799,23 +_,23 @@
+     @Override
+     public void sendTitle(String title, String subtitle, int fadeIn, int stay, int fadeOut) {
+         ClientboundSetTitlesAnimationPacket times = new ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut);
+-        this.getHandle().connection.send(times);
++        this.truvapaper$raw().connection.send(times);
+ 
+         if (title != null) {
+             ClientboundSetTitleTextPacket packetTitle = new ClientboundSetTitleTextPacket(CraftChatMessage.fromString(title)[0]);
+-            this.getHandle().connection.send(packetTitle);
++            this.truvapaper$raw().connection.send(packetTitle);
+         }
+ 
+         if (subtitle != null) {
+             ClientboundSetSubtitleTextPacket packetSubtitle = new ClientboundSetSubtitleTextPacket(CraftChatMessage.fromString(subtitle)[0]);
+-            this.getHandle().connection.send(packetSubtitle);
++            this.truvapaper$raw().connection.send(packetSubtitle);
+         }
+     }
+ 
+     @Override
+     public void resetTitle() {
+         ClientboundClearTitlesPacket packet = new ClientboundClearTitlesPacket(true);
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -2830,7 +_,7 @@
+             count,
+             ClientboundLevelParticlesPacket.RandomizationType.valueOf(randomizationType.name())
+         );
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -2858,7 +_,7 @@
+ 
+     @Override
+     public int getPing() {
+-        if (this.getHandle().connection == null) throw new UnsupportedOperationException("Too early to call this method at this stage");
++        if (this.truvapaper$raw().connection == null) throw new UnsupportedOperationException("Too early to call this method at this stage");
+         return this.getHandle().connection.latency();
+     }
+ 
+@@ -2883,7 +_,7 @@
+ 
+     @Override
+     public void updateCommands() {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         this.server.getServer().getCommands().sendCommands(this.getHandle());
+     }
+@@ -2895,16 +_,16 @@
+ 
+     @Override
+     public void openVirtualSign(Position block, Side side) {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+-        this.getHandle().connection.send(new ClientboundOpenSignEditorPacket(MCUtil.toBlockPos(block), CraftSignSide.toVanilla(side)));
++        this.truvapaper$raw().connection.send(new ClientboundOpenSignEditorPacket(MCUtil.toBlockPos(block), CraftSignSide.toVanilla(side)));
+     }
+ 
+     @Override
+     public void showDemoScreen() {
+-        if (this.getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+-        this.getHandle().connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.DEMO_EVENT, ClientboundGameEventPacket.DEMO_PARAM_INTRO));
++        this.truvapaper$raw().connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.DEMO_EVENT, ClientboundGameEventPacket.DEMO_PARAM_INTRO));
+     }
+ 
+     @Override
+@@ -2926,10 +_,10 @@
+ 
+     @Override
+     public void deleteMessage(net.kyori.adventure.chat.SignedMessage.Signature signature) {
+-        if (getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+         net.minecraft.network.chat.MessageSignature sig = new net.minecraft.network.chat.MessageSignature(signature.bytes());
+ 
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundDeleteChatPacket(new net.minecraft.network.chat.MessageSignature.Packed(sig)));
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundDeleteChatPacket(new net.minecraft.network.chat.MessageSignature.Packed(sig)));
+     }
+ 
+     private net.minecraft.network.chat.ChatType.Bound toHandle(net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+@@ -2944,7 +_,7 @@
+ 
+     @Override
+     public void sendMessage(net.kyori.adventure.text.Component message, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+-        if (getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         net.minecraft.network.chat.Component component = io.papermc.paper.adventure.PaperAdventure.asVanilla(message);
+         this.getHandle().sendChatMessage(new net.minecraft.network.chat.OutgoingChatMessage.Disguised(component), this.getHandle().isTextFilteringEnabled(), this.toHandle(boundChatType));
+@@ -2952,7 +_,7 @@
+ 
+     @Override
+     public void sendMessage(net.kyori.adventure.chat.SignedMessage signedMessage, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+-        if (getHandle().connection == null) return;
++        if (this.truvapaper$raw().connection == null) return;
+ 
+         if (signedMessage instanceof PlayerChatMessage.AdventureView view) {
+             this.getHandle().sendChatMessage(net.minecraft.network.chat.OutgoingChatMessage.create(view.playerChatMessage()), this.getHandle().isTextFilteringEnabled(), this.toHandle(boundChatType));
+@@ -2977,14 +_,14 @@
+ 
+     @Override
+     public void sendMessage(final net.kyori.adventure.text.Component message) {
+-        if (getHandle().connection == null) return;
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(message, false));
++        if (this.truvapaper$raw().connection == null) return;
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(message, false));
+     }
+ 
+     @Override
+     public void sendActionBar(final net.kyori.adventure.text.Component message) {
+         final net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket packet = new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanillaNullToEmpty(message));
+-        this.getHandle().connection.send(packet);
++        this.truvapaper$raw().connection.send(packet);
+     }
+ 
+     @Override
+@@ -3035,13 +_,13 @@
+         Preconditions.checkArgument(value != null, "value cannot be null");
+         if (part == net.kyori.adventure.title.TitlePart.TITLE) {
+             final ClientboundSetTitleTextPacket tp = new ClientboundSetTitleTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla((net.kyori.adventure.text.Component) value));
+-            this.getHandle().connection.send(tp);
++            this.truvapaper$raw().connection.send(tp);
+         } else if (part == net.kyori.adventure.title.TitlePart.SUBTITLE) {
+             final ClientboundSetSubtitleTextPacket sp = new ClientboundSetSubtitleTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla((net.kyori.adventure.text.Component) value));
+-            this.getHandle().connection.send(sp);
++            this.truvapaper$raw().connection.send(sp);
+         } else if (part == net.kyori.adventure.title.TitlePart.TIMES) {
+             final net.kyori.adventure.title.Title.Times times = (net.kyori.adventure.title.Title.Times) value;
+-            this.getHandle().connection.send(new ClientboundSetTitlesAnimationPacket(ticks(times.fadeIn()), ticks(times.stay()), ticks(times.fadeOut())));
++            this.truvapaper$raw().connection.send(new ClientboundSetTitlesAnimationPacket(ticks(times.fadeIn()), ticks(times.stay()), ticks(times.fadeOut())));
+         } else {
+             throw new IllegalArgumentException("Unknown TitlePart");
+         }
+@@ -3056,7 +_,7 @@
+ 
+     @Override
+     public void clearTitle() {
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundClearTitlesPacket(false));
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundClearTitlesPacket(false));
+     }
+ 
+     // resetTitle implemented above
+@@ -3099,7 +_,7 @@
+ 
+     @Override
+     public void playSound(final net.kyori.adventure.sound.Sound sound, final double x, final double y, final double z) {
+-        this.getHandle().connection.send(io.papermc.paper.adventure.PaperAdventure.asSoundPacket(sound, x, y, z, sound.seed().orElseGet(this.getHandle().getRandom()::nextLong), null));
++        this.truvapaper$raw().connection.send(io.papermc.paper.adventure.PaperAdventure.asSoundPacket(sound, x, y, z, sound.seed().orElseGet(this.getHandle().getRandom()::nextLong), null));
+     }
+ 
+     @Override
+@@ -3112,12 +_,12 @@
+         } else {
+             throw new IllegalArgumentException("Sound emitter must be an Entity or self(), but was: " + emitter);
+         }
+-        this.getHandle().connection.send(io.papermc.paper.adventure.PaperAdventure.asSoundPacket(sound, entity, sound.seed().orElseGet(this.getHandle().getRandom()::nextLong), null));
++        this.truvapaper$raw().connection.send(io.papermc.paper.adventure.PaperAdventure.asSoundPacket(sound, entity, sound.seed().orElseGet(this.getHandle().getRandom()::nextLong), null));
+     }
+ 
+     @Override
+     public void stopSound(final net.kyori.adventure.sound.SoundStop stop) {
+-        this.getHandle().connection.send(new ClientboundStopSoundPacket(
++        this.truvapaper$raw().connection.send(new ClientboundStopSoundPacket(
+             io.papermc.paper.adventure.PaperAdventure.asVanillaNullable(stop.sound()),
+             io.papermc.paper.adventure.PaperAdventure.asVanillaNullable(stop.source())
+         ));
+@@ -3144,7 +_,7 @@
+     private void sendBookOpen(net.minecraft.world.item.ItemStack bookItem) {
+         final net.minecraft.world.item.ItemStack selectedItem = this.getHandle().getInventory().getSelectedItem();
+         final int slot = this.getHandle().getInventory().getSelectedSlot();
+-        this.getHandle().connection.send(new ClientboundBundlePacket(
++        this.truvapaper$raw().connection.send(new ClientboundBundlePacket(
+             List.of(
+                 new ClientboundSetPlayerInventoryPacket(slot, bookItem),
+                 new ClientboundOpenBookPacket(InteractionHand.MAIN_HAND),
+@@ -3237,9 +_,9 @@
+ 
+         @Override
+         public void sendMessage(net.md_5.bungee.api.ChatMessageType position, UUID sender, BaseComponent... components) {
+-            if (CraftPlayer.this.getHandle().connection == null) return;
++            if (CraftPlayer.this.truvapaper$raw().connection == null) return;
+ 
+-            CraftPlayer.this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(components, position == net.md_5.bungee.api.ChatMessageType.ACTION_BAR));
++            CraftPlayer.this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(components, position == net.md_5.bungee.api.ChatMessageType.ACTION_BAR));
+         }
+ 
+         // Paper start
+@@ -3252,7 +_,7 @@
+ 
+     @Override
+     public String getClientBrandName() {
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return null;
+         }
+         return this.getHandle().connection.clientBrand;
+@@ -3261,7 +_,7 @@
+     // Paper start
+     @Override
+     public void showElderGuardian(boolean silent) {
+-        if (getHandle().connection != null) getHandle().connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.GUARDIAN_ELDER_EFFECT, silent ? 0F : 1F));
++        if (this.truvapaper$raw().connection != null) this.truvapaper$raw().connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.GUARDIAN_ELDER_EFFECT, silent ? 0F : 1F));
+     }
+ 
+     @Override
+@@ -3370,11 +_,11 @@
+     // Paper start - entity effect API
+     @Override
+     public void sendEntityEffect(final EntityEffect effect, final org.bukkit.entity.Entity target) {
+-        if (this.getHandle().connection == null) {
++        if (this.truvapaper$raw().connection == null) {
+             return;
+         }
+         Preconditions.checkArgument(effect.isApplicableTo(target), "Entity effect cannot apply to the target");
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(((CraftEntity) target).getHandle(), effect.getData()));
++        this.truvapaper$raw().connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(((CraftEntity) target).getHandle(), effect.getData()));
+     }
+     // Paper end - entity effect API
+ 

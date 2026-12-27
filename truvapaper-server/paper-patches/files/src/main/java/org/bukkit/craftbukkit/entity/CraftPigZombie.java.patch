@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPigZombie.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPigZombie.java
+@@ -12,7 +_,7 @@
+ 
+     @Override
+     public ZombifiedPiglin getHandle() {
+-        return (ZombifiedPiglin) this.entity;
++        return (ZombifiedPiglin) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

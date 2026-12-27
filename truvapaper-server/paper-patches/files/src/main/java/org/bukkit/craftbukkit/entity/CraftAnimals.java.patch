@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftAnimals.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftAnimals.java
+@@ -19,7 +_,7 @@
+ 
+     @Override
+     public Animal getHandle() {
+-        return (Animal) this.entity;
++        return (Animal) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

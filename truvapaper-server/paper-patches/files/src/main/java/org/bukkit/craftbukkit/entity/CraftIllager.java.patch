@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftIllager.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftIllager.java
+@@ -12,6 +_,6 @@
+ 
+     @Override
+     public AbstractIllager getHandle() {
+-        return (AbstractIllager) this.entity;
++        return (AbstractIllager) this.truvapaper$handle(); // TruvaPaper
+     }
+ }

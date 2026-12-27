@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftZombieNautilus.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftZombieNautilus.java
+@@ -18,7 +_,7 @@
+ 
+     @Override
+     public ZombieNautilus getHandle() {
+-        return (ZombieNautilus) this.entity;
++        return (ZombieNautilus) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

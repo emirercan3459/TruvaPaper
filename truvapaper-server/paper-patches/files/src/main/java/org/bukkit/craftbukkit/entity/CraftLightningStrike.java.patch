@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftLightningStrike.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftLightningStrike.java
+@@ -14,7 +_,7 @@
+ 
+     @Override
+     public LightningBolt getHandle() {
+-        return (LightningBolt) this.entity;
++        return (LightningBolt) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

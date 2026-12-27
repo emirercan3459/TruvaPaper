@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPolarBear.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPolarBear.java
+@@ -11,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.animal.polarbear.PolarBear getHandle() {
+-        return (net.minecraft.world.entity.animal.polarbear.PolarBear) this.entity;
++        return (net.minecraft.world.entity.animal.polarbear.PolarBear) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftAbstractNautilus.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftAbstractNautilus.java
+@@ -15,7 +_,7 @@
+ 
+     @Override
+     public AbstractNautilus getHandle() {
+-        return (AbstractNautilus) this.entity;
++        return (AbstractNautilus) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

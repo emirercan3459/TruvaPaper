@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftMinecartFurnace.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftMinecartFurnace.java
+@@ -13,7 +_,7 @@
+ 
+     @Override
+     public MinecartFurnace getHandle() {
+-        return (MinecartFurnace) this.entity;
++        return (MinecartFurnace) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

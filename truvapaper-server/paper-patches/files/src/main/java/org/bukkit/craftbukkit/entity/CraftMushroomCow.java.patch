@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftMushroomCow.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftMushroomCow.java
+@@ -21,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.animal.cow.MushroomCow getHandle() {
+-        return (net.minecraft.world.entity.animal.cow.MushroomCow) this.entity;
++        return (net.minecraft.world.entity.animal.cow.MushroomCow) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

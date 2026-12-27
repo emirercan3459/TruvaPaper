@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftSizedFireball.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftSizedFireball.java
+@@ -15,7 +_,7 @@
+ 
+     @Override
+     public Fireball getHandle() {
+-        return (Fireball) this.entity;
++        return (Fireball) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

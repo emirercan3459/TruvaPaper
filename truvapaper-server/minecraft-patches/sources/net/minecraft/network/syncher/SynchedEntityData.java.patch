@@ -1,0 +1,10 @@
+--- a/net/minecraft/network/syncher/SynchedEntityData.java
++++ b/net/minecraft/network/syncher/SynchedEntityData.java
+@@ -60,6 +_,7 @@
+     public <T> void set(final EntityDataAccessor<T> accessor, final T value, final boolean forceDirty) {
+         SynchedEntityData.DataItem<T> dataItem = this.getItem(accessor);
+         if (forceDirty || ObjectUtils.notEqual(value, dataItem.getValue())) {
++            if (net.truva.truvapaper.world.WorldThreads.VERIFY != null && this.entity instanceof net.minecraft.world.entity.Entity owner) net.truva.truvapaper.world.WorldThreads.verify(owner); // TruvaPaper
+             dataItem.setValue(value);
+             this.entity.onSyncedDataUpdated(accessor);
+             dataItem.setDirty(true);

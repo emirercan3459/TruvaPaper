@@ -29,6 +29,8 @@ final class WorldTest implements Listener {
     private final AtomicLong events = new AtomicLong(), moves = new AtomicLong(), foreign = new AtomicLong();
     private volatile Thread inside;
     private int depth;
+    /** 0: eklenti yavas dunyaya hic dokunmaz, yalnizca mesaj yollar */
+    private final int perTick = Integer.getInteger("bench.worlds.moves", 5);
     private volatile boolean running;
     private volatile long worstTask;
 
@@ -54,7 +56,8 @@ final class WorldTest implements Listener {
             if (!this.running) return;
             final long t = System.nanoTime();
             this.enter();
-            for (int i = 0; i < 5; i++) this.move();
+            for (int i = 0; i < this.perTick; i++) this.move();
+            if (this.perTick > 0) this.players(); else for (final Player player : Bukkit.getOnlinePlayers()) player.sendMessage("duyuru");
             this.leave();
             this.worstTask = Math.max(this.worstTask, System.nanoTime() - t);
             if (System.nanoTime() - start > SECONDS * 1_000_000_000L) this.finish(before, tick, (System.nanoTime() - start) / 1e9);
@@ -75,6 +78,22 @@ final class WorldTest implements Listener {
         this.moves.incrementAndGet();
     }
 
+    /** Elde tutulan oyuncu nesneleri: envanter ile sandik arasi tasima, can, konum */
+    private void players() {
+        final ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (final Player player : Bukkit.getOnlinePlayers()) {
+            if (random.nextInt(10) != 0) continue;
+            final Inventory chest = this.chest(this.worlds.get(random.nextInt(this.worlds.size()))), own = player.getInventory();
+            final Inventory from = random.nextBoolean() ? chest : own, to = from == chest ? own : chest;
+            if (from.contains(Material.DIAMOND) && from.removeItem(new ItemStack(Material.DIAMOND)).isEmpty()) {
+                if (!to.addItem(new ItemStack(Material.DIAMOND)).isEmpty()) this.fail("envanter dolu");
+                this.moves.incrementAndGet();
+            }
+            player.setHealth(1 + random.nextInt(19));
+            player.setVelocity(player.getVelocity().setY(0.1));
+        }
+    }
+
     private void enter() {
         final Thread me = Thread.currentThread();
         if (this.inside != null && this.inside != me) this.fail("ayni anda iki eklenti thread'i: " + this.inside.getName() + " ve " + me.getName());
@@ -89,7 +108,7 @@ final class WorldTest implements Listener {
         this.enter();
         this.events.incrementAndGet();
         if (!Thread.currentThread().getName().equals("Server thread")) this.foreign.incrementAndGet();
-        if (ThreadLocalRandom.current().nextInt(500) == 0) this.move();
+        if (this.perTick > 0 && ThreadLocalRandom.current().nextInt(500) == 0) this.move();
         this.leave();
     }
 
@@ -101,6 +120,7 @@ final class WorldTest implements Listener {
             for (final ItemStack item : this.chest(world)) if (item != null) sum += item.getAmount();
             tps.append(String.format(java.util.Locale.ROOT, " %s=%.1f(%d oyuncu)", world.getName().replaceAll(".*[_/:]", ""), (world.getGameTime() - before.get(world)) / seconds, world.getPlayers().size()));
         }
+        for (final Player player : Bukkit.getOnlinePlayers()) for (final ItemStack item : player.getInventory().getContents()) if (item != null && item.getType() == Material.DIAMOND) sum += item.getAmount();
         final int want = this.worlds.size() * ITEMS;
         final boolean ok = sum == want && this.errors.get() == 0;
         this.plugin.getLogger().info(String.format(java.util.Locale.ROOT, "DUNYA TESTI %s: esya %d/%d, hata %d, tasima %d, olay %d (dunya thread'inden %d), ana thread %.1f TPS, en uzun gorev %.0f ms", ok ? "TAMAM" : "BASARISIZ",

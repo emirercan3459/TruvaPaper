@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftSnowball.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftSnowball.java
+@@ -11,6 +_,6 @@
+ 
+     @Override
+     public net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball getHandle() {
+-        return (net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball) this.entity;
++        return (net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball) this.truvapaper$handle(); // TruvaPaper
+     }
+ }

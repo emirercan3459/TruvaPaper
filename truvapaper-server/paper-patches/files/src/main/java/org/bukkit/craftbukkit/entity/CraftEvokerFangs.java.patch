@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftEvokerFangs.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftEvokerFangs.java
+@@ -13,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.projectile.EvokerFangs getHandle() {
+-        return (net.minecraft.world.entity.projectile.EvokerFangs) this.entity;
++        return (net.minecraft.world.entity.projectile.EvokerFangs) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

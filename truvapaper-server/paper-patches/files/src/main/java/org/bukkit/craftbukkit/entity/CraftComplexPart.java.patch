@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftComplexPart.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftComplexPart.java
+@@ -14,7 +_,7 @@
+ 
+     @Override
+     public EnderDragonPart getHandle() {
+-        return (EnderDragonPart) this.entity;
++        return (EnderDragonPart) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

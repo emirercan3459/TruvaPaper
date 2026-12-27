@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftParched.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftParched.java
+@@ -11,7 +_,7 @@
+ 
+     @Override
+     public Parched getHandle() {
+-        return (Parched) this.entity;
++        return (Parched) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

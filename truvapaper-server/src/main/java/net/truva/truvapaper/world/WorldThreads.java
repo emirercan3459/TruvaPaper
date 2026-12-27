@@ -12,7 +12,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.truva.truvapaper.util.Verify;
 import org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking;
 
 /**
@@ -30,6 +35,9 @@ public final class WorldThreads {
     private static final long PATIENCE = TimeUnit.MILLISECONDS.toNanos(Long.getLong("truvapaper.worldThreads.patience", 40L));
     /** Test only: -Dtruvapaper.worldThreads.slow=minecraft:the_nether:150 makes every tick of this world take 150 ms longer. */
     private static final String SLOW = System.getProperty("truvapaper.worldThreads.slow", "");
+
+    /** -Dtruvapaper.worldThreads.verify=true checks at every change of an entity or player inventory that the thread owns the world. */
+    public static final Verify VERIFY = Boolean.getBoolean("truvapaper.worldThreads.verify") ? new Verify("world threads") : null;
 
     private static volatile Thread main;
 
@@ -52,6 +60,7 @@ public final class WorldThreads {
         if (main != Thread.currentThread()) {
             return;
         }
+        printWaits();
         letGo();
         for (final ServerLevel level : server.getAllLevels()) {
             finish(level, Long.MAX_VALUE);
@@ -197,6 +206,23 @@ public final class WorldThreads {
         }
     }
 
+    /** -Dtruvapaper.worldThreads.report=true prints at the end which code made the main thread wait for slow worlds. */
+    private static final boolean REPORT = Boolean.getBoolean("truvapaper.worldThreads.report");
+    private static final java.util.Map<String, long[]> WAITS = new java.util.HashMap<>();
+
+    private static void countWait(final long nanos) {
+        final String caller = StackWalker.getInstance().walk(frames -> frames.filter(f -> !f.getClassName().startsWith("net.truva.truvapaper.world"))
+            .limit(9).map(f -> f.getClassName().substring(f.getClassName().lastIndexOf('.') + 1) + "." + f.getMethodName()).collect(java.util.stream.Collectors.joining(" < ")));
+        final long[] sum = WAITS.computeIfAbsent(caller, key -> new long[2]);
+        sum[0]++;
+        sum[1] += nanos;
+    }
+
+    private static void printWaits() {
+        WAITS.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue()[1], a.getValue()[1])).limit(8).forEach(e ->
+            System.out.println("[TruvaPaper] BEKLEME " + e.getValue()[0] + " kez, toplam " + e.getValue()[1] / 1_000_000 + " ms: " + e.getKey()));
+    }
+
     /** For all thread checks: may this thread touch the world? Plugin code waits here until it may. */
     public static boolean owns(final Level level) {
         final WorldGate gate = ((ServerLevel) level).truvapaper$gate;
@@ -206,10 +232,64 @@ public final class WorldThreads {
         if (!WorldGate.insidePlugins()) {
             return false;
         }
-        if (Thread.currentThread() != main || busy(level)) {
+        if (Thread.currentThread() != main) {
             gate.enter();
+        } else if (busy(level)) {
+            final long start = System.nanoTime();
+            gate.enter();
+            if (REPORT) {
+                countWait(System.nanoTime() - start);
+            }
         }
         return true;
+    }
+
+    /** Plugin code is about to use this entity. It may move to another world while we wait for the first one. */
+    public static void touch(final Entity entity) {
+        if (!WorldGate.insidePlugins()) {
+            return;
+        }
+        Level level;
+        do {
+            level = entity.level();
+            if (!(level instanceof ServerLevel)) {
+                return;
+            }
+            owns(level);
+        } while (level != entity.level());
+    }
+
+    public static <C extends java.util.Collection<? extends Entity>> C touchAll(final C entities) {
+        if (active()) {
+            for (final Entity entity : entities) {
+                touch(entity);
+            }
+        }
+        return entities;
+    }
+
+    public static void touch(final Container container) {
+        if (!WorldGate.insidePlugins()) {
+            return;
+        }
+        if (container instanceof Inventory inventory) {
+            touch(inventory.player);
+        } else if (container instanceof Entity entity) {
+            touch(entity);
+        } else if (container instanceof BlockEntity block && block.getLevel() instanceof ServerLevel level) {
+            owns(level);
+        } else if (container instanceof net.minecraft.world.CompoundContainer both) {
+            touch(both.container1);
+            touch(both.container2);
+        }
+    }
+
+    public static void verify(final Entity entity) {
+        if (active() && entity.valid && entity.level() instanceof ServerLevel level) {
+            final boolean mine = level.truvapaper$gate.isOwner() || Thread.currentThread() == main && !busy(level);
+            if (!mine) new Throwable("world threads").printStackTrace();
+            VERIFY.check(mine, entity + " from " + Thread.currentThread().getName());
+        }
     }
 
     /** Event from a world thread: plugins must not notice that there is more than one. */

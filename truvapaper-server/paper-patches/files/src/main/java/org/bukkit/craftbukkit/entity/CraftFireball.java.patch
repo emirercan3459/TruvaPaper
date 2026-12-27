@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftFireball.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftFireball.java
+@@ -16,7 +_,7 @@
+ 
+     @Override
+     public AbstractHurtingProjectile getHandle() {
+-        return (AbstractHurtingProjectile) this.entity;
++        return (AbstractHurtingProjectile) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

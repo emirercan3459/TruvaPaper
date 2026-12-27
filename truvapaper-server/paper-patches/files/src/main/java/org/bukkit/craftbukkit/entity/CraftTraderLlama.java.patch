@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftTraderLlama.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftTraderLlama.java
+@@ -11,6 +_,6 @@
+ 
+     @Override
+     public net.minecraft.world.entity.animal.equine.TraderLlama getHandle() {
+-        return (net.minecraft.world.entity.animal.equine.TraderLlama) this.entity;
++        return (net.minecraft.world.entity.animal.equine.TraderLlama) this.truvapaper$handle(); // TruvaPaper
+     }
+ }

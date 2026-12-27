@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftDisplay.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftDisplay.java
+@@ -16,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.Display getHandle() {
+-        return (net.minecraft.world.entity.Display) this.entity;
++        return (net.minecraft.world.entity.Display) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

@@ -1,0 +1,44 @@
+--- a/net/minecraft/commands/arguments/EntityArgument.java
++++ b/net/minecraft/commands/arguments/EntityArgument.java
+@@ -50,7 +_,7 @@
+     }
+ 
+     public static Entity getEntity(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+-        return context.getArgument(name, EntitySelector.class).findSingleEntity(context.getSource());
++        return net.truva.truvapaper.world.WorldThreads.touchAll(List.of(context.getArgument(name, EntitySelector.class).findSingleEntity(context.getSource()))).getFirst(); // TruvaPaper
+     }
+ 
+     public static EntityArgument entities() {
+@@ -69,12 +_,12 @@
+     public static Collection<? extends Entity> getOptionalEntities(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+         // Leaf start - Skip inactive entity for execute
+         EntitySelector entitySelector = context.getArgument(name, EntitySelector.class);
+-        return org.dreeam.leaf.config.modules.opt.SkipInactiveEntityForExecute.skipInactiveEntityForExecute && context.getSource().source instanceof net.minecraft.server.MinecraftServer ? entitySelector.findEntitiesSkipInactive(context.getSource()) : entitySelector.findEntities(context.getSource());
++        return net.truva.truvapaper.world.WorldThreads.touchAll(org.dreeam.leaf.config.modules.opt.SkipInactiveEntityForExecute.skipInactiveEntityForExecute && context.getSource().source instanceof net.minecraft.server.MinecraftServer ? entitySelector.findEntitiesSkipInactive(context.getSource()) : entitySelector.findEntities(context.getSource())); // TruvaPaper - a command waits if the world of its target is still ticking
+         // Leaf end - Skip inactive entity for execute
+     }
+ 
+     public static Collection<ServerPlayer> getOptionalPlayers(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+-        return context.getArgument(name, EntitySelector.class).findPlayers(context.getSource());
++        return net.truva.truvapaper.world.WorldThreads.touchAll(context.getArgument(name, EntitySelector.class).findPlayers(context.getSource())); // TruvaPaper
+     }
+ 
+     public static EntityArgument player() {
+@@ -82,7 +_,7 @@
+     }
+ 
+     public static ServerPlayer getPlayer(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+-        return context.getArgument(name, EntitySelector.class).findSinglePlayer(context.getSource());
++        return net.truva.truvapaper.world.WorldThreads.touchAll(List.of(context.getArgument(name, EntitySelector.class).findSinglePlayer(context.getSource()))).getFirst(); // TruvaPaper
+     }
+ 
+     public static EntityArgument players() {
+@@ -94,7 +_,7 @@
+         if (players.isEmpty()) {
+             throw NO_PLAYERS_FOUND.create();
+         } else {
+-            return players;
++            return net.truva.truvapaper.world.WorldThreads.touchAll(players); // TruvaPaper
+         }
+     }
+ 

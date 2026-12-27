@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftDolphin.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftDolphin.java
+@@ -13,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.animal.dolphin.Dolphin getHandle() {
+-        return (net.minecraft.world.entity.animal.dolphin.Dolphin) this.entity;
++        return (net.minecraft.world.entity.animal.dolphin.Dolphin) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override

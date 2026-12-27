@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftSkeleton.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftSkeleton.java
+@@ -12,7 +_,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.monster.skeleton.Skeleton getHandle() {
+-        return (net.minecraft.world.entity.monster.skeleton.Skeleton) this.entity;
++        return (net.minecraft.world.entity.monster.skeleton.Skeleton) this.truvapaper$handle(); // TruvaPaper
+     }
+ 
+     @Override
