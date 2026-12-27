@@ -61,6 +61,7 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 2. ViaVersion ile eski sürümden giren oyuncu, ProtocolLib (güncel sürümü 26.4 istiyor), şifreleme açıkken paket yamaları
 3. Fırın gibi diğer blokların kopyası ve `BlockState.update()` hâlâ NBT üzerinden
 4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
+5. **Kızıltaşsız piston farmı testi** (kullanıcı istedi): pistonların baktığı şeker kamışı, kaktüs, karpuz ve bal kabağı tarlaları. Test eklentisi `/home/pc/Projects/truva-farmer/Farmer-PistonHarvest` gibi `BlockGrowEvent` ve `BlockSpreadEvent`'te 6 komşuya bakıp büyümeyi iptal eder, alttaki bitkinin yaşını sıfırlar. Bakılacak yerler: rastgele tick, olay için blok kopyası, `getType`/`getBlockData`. Gerçek Farmer jar'ı ada eklentisi istediği için ayrıca denenecek
 
 ## Hedef mimari: çeviri katmanı (kullanıcının kararı)
 Ana thread oyunu işleten yer olmaktan çıkar, Bukkit eklentileri ile dünya thread'leri arasında çeviri katmanı olur.
