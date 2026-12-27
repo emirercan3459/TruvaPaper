@@ -1,0 +1,8 @@
+# Test icin: oyuncu olmadan da tum moblar tam hizda calissin
+world-settings:
+  default:
+    entity-activation-range:
+      animals: 0
+      monsters: 0
+      villagers: 0
+      misc: 0

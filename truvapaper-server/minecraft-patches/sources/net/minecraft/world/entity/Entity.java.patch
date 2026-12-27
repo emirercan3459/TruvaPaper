@@ -1,0 +1,23 @@
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -1799,7 +_,20 @@
+         return colliders.isEmpty() ? maxDistance : -Shapes.collide(Direction.Axis.Y, aabb, colliders, -maxDistance);
+     }
+ 
++    // TruvaPaper start - skip collision scan for entities resting on a full block
+     private Vec3 collide(final Vec3 movement) {
++        if (net.truva.truvapaper.collision.RestingCollision.ENABLED && movement.x == 0.0 && movement.z == 0.0
++            && net.truva.truvapaper.collision.RestingCollision.isBlockedByFloor(this, this.getBoundingBox(), movement.y)) {
++            if (net.truva.truvapaper.collision.RestingCollision.VERIFY) {
++                net.truva.truvapaper.collision.RestingCollision.verify(this, movement, this.truvapaper$collideFull(movement));
++            }
++            return Vec3.ZERO;
++        }
++        return this.truvapaper$collideFull(movement);
++    }
++
++    private Vec3 truvapaper$collideFull(final Vec3 movement) {
++        // TruvaPaper end - skip collision scan for entities resting on a full block
+         // Paper start - optimise collisions
+         final boolean xZero = movement.x == 0.0;
+         final boolean yZero = movement.y == 0.0;
