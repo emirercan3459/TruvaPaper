@@ -1,0 +1,34 @@
+--- a/net/minecraft/server/level/ServerEntity.java
++++ b/net/minecraft/server/level/ServerEntity.java
+@@ -136,6 +_,7 @@
+                 MapId id = frame.cachedMapId; // Paper - Perf: Cache map ids on item frames
+                 MapItemSavedData data = MapItem.getSavedData(id, this.level); // Leaf - Multithreaded tracker - diff on change
+                 if (data != null) {
++                    this.level.getChunkSource().chunkMap.truvapaper$batch.pause(); // TruvaPaper - map renderers are plugin code
+                     for (final net.minecraft.server.network.ServerPlayerConnection connection : this.trackedPlayers) { // Paper
+                         final ServerPlayer player = connection.getPlayer(); // Paper
+                         data.tickCarriedBy(player, itemStack, frame);
+@@ -144,6 +_,7 @@
+                             player.connection.send(packet); // Leaf - Multithreaded tracker - diff on change
+                         }
+                     }
++                    this.level.getChunkSource().chunkMap.truvapaper$batch.resume(); // TruvaPaper
+                 }
+             }
+ 
+@@ -262,6 +_,7 @@
+                 org.bukkit.util.Vector velocity = player.getVelocity();
+ 
+                 org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, velocity.clone()); // Leaf - Multithreaded tracker - diff on change
++                this.level.getChunkSource().chunkMap.truvapaper$batch.pause(); // TruvaPaper - plugins may write to the channel directly
+                 if (!event.callEvent()) {
+                     cancelled = true; // Leaf - Multithreaded tracker - diff on change
+                 } else if (!velocity.equals(event.getVelocity())) {
+@@ -269,6 +_,7 @@
+                 } // Leaf - Multithreaded tracker - diff on change
+             }
+ 
++            this.level.getChunkSource().chunkMap.truvapaper$batch.resume(); // TruvaPaper
+             if (cancelled) {
+                 return;
+             } // Leaf - Multithreaded tracker - diff on change

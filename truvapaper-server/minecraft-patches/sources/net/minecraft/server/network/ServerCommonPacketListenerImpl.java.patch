@@ -1,0 +1,15 @@
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -343,6 +_,12 @@
+         }
+     }
+ 
++    // TruvaPaper start - collect tracker packets
++    public final boolean truvapaper$waitsForFlush() {
++        return this.suspendFlushingOnServerThread && !this.closed;
++    }
++    // TruvaPaper end
++
+     public void suspendFlushing() {
+         this.suspendFlushingOnServerThread = true;
+     }

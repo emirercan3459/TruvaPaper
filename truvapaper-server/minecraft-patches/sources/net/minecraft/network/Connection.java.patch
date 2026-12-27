@@ -1,15 +1,96 @@
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
-@@ -532,6 +_,8 @@
+@@ -459,6 +_,7 @@
+             && (packet.getExtraPackets() == null || packet.getExtraPackets().isEmpty())))) {
+             this.sendPacket(packet, listener, flush);
+         } else {
++            if (this.truvapaper$batch != null && this.truvapaper$batch.accepts()) this.truvapaper$stopBatch(); // TruvaPaper - the queue has to stay behind what was collected
+             // Write the packets to the queue, then flush - antixray hooks there already
+             final java.util.List<Packet<?>> extraPackets = InnerUtil.buildExtraPackets(packet);
+             final boolean hasExtraPackets = extraPackets != null && !extraPackets.isEmpty();
+@@ -501,6 +_,7 @@
+      * @see <a href="https://mojira.dev/MC-308621">MC-308621</a>
+      */
+     private void scheduleNettyTask(final Runnable task) {
++        this.truvapaper$keepOrder(); // TruvaPaper
+         final boolean connected = this.isConnected();
+         if (!connected && !this.preparing) {
+             return;
+@@ -532,7 +_,73 @@
      }
      // Paper end - Add netty task scheduling helper
  
++    // TruvaPaper start - collect tracker packets
++    private net.truva.truvapaper.network.@Nullable TrackerBatch truvapaper$batch;
++    private Packet<?> @Nullable [] truvapaper$collected;
++    private int truvapaper$collectedCount;
++    private final java.util.Queue<Packet<?>> truvapaper$expected = net.truva.truvapaper.network.TrackerBatch.VERIFY == null ? null : new java.util.concurrent.ConcurrentLinkedQueue<>();
++
++    public final boolean truvapaper$startBatch(final net.truva.truvapaper.network.TrackerBatch batch) {
++        if ((this.getClass() != Connection.class && this.getClass() != RateKickingConnection.class) || !this.isConnected() || this.isPending || !this.pendingActions.isEmpty()
++            || this.packetListener.protocol() != ConnectionProtocol.PLAY || !(this.channel.eventLoop() instanceof io.netty.channel.SingleThreadEventLoop)) {
++            return false;
++        }
++        this.truvapaper$batch = batch;
++        return true;
++    }
++
++    /** @return false if the packet has to go the normal way */
++    public final boolean truvapaper$collect(final Packet<?> packet) {
++        final net.truva.truvapaper.network.TrackerBatch batch = this.truvapaper$batch;
++        if (batch == null || !batch.accepts()) {
++            return false;
++        }
++        this.sentPackets++;
++        if (this.truvapaper$expected != null) this.truvapaper$expected.add(packet);
++        if (this.truvapaper$collected == null) this.truvapaper$collected = new Packet<?>[net.truva.truvapaper.network.TrackerBatch.SIZE];
++        this.truvapaper$collected[this.truvapaper$collectedCount++] = packet;
++        if (this.truvapaper$collectedCount == net.truva.truvapaper.network.TrackerBatch.SIZE) this.truvapaper$handOver();
++        return true;
++    }
++
++    /** Only for the thread that runs the tracker. */
++    public final void truvapaper$handOver() {
++        final int count = this.truvapaper$collectedCount;
++        if (count == 0) {
++            return;
++        }
++        final Packet<?>[] packets = this.truvapaper$collected;
++        this.truvapaper$collected = null;
++        this.truvapaper$collectedCount = 0;
++        this.channel.eventLoop().execute(() -> {
++            for (int i = 0; i < count; ++i) {
++                this.doSendPacket(packets[i], null, false);
++            }
++        });
++    }
++
++    /** Has to run before this thread gives anything else to the channel. */
++    private void truvapaper$keepOrder() {
++        final net.truva.truvapaper.network.TrackerBatch batch = this.truvapaper$batch;
++        if (batch != null && batch.accepts()) this.truvapaper$handOver();
++    }
++
++    public final void truvapaper$stopBatch() {
++        this.truvapaper$handOver();
++        this.truvapaper$batch = null;
++    }
++    // TruvaPaper end
++
 +    private static final boolean LAZY_PACKETS = Boolean.parseBoolean(System.getProperty("truvapaper.lazyPackets", "true")); // TruvaPaper
 +
      private void sendPacket(final Packet<?> packet, final @Nullable ChannelFutureListener listener, final boolean flush) {
++        // TruvaPaper start - collect tracker packets
++        if (this.truvapaper$batch != null) {
++            if (!flush && listener == null && this.truvapaper$collect(packet)) return;
++            this.truvapaper$keepOrder();
++        }
++        if (this.truvapaper$expected != null && io.papermc.paper.util.MCUtil.isMainThread()) this.truvapaper$expected.add(packet);
++        // TruvaPaper end
          this.sentPackets++;
          if (this.channel.eventLoop().inEventLoop()) {
-@@ -542,6 +_,12 @@
+             this.doSendPacket(packet, listener, flush);
+@@ -542,11 +_,27 @@
                  this.eventLoop.lazyExecute(() -> this.doSendPacket(packet, listener, false));
              } else
                  // Paper end - optimise packets that are not flushed
@@ -22,6 +103,37 @@
              this.channel.eventLoop().execute(() -> this.doSendPacket(packet, listener, flush));
          }
      }
+ 
+     private void doSendPacket(final Packet<?> packet, final @Nullable ChannelFutureListener listener, final boolean flush) {
++        // TruvaPaper start - packets of other threads are not in the queue
++        if (this.truvapaper$expected != null) {
++            if (this.truvapaper$expected.peek() == packet) {
++                this.truvapaper$expected.poll();
++                net.truva.truvapaper.network.TrackerBatch.VERIFY.check(true, packet);
++            } else if (this.truvapaper$expected.remove(packet)) {
++                net.truva.truvapaper.network.TrackerBatch.VERIFY.check(false, packet.type());
++            }
++        }
++        // TruvaPaper end
+         // Paper start - Optimize network
+         final net.minecraft.server.level.ServerPlayer player = this.getPlayer();
+         if (!this.isConnected()) {
+@@ -587,6 +_,7 @@
+     }
+ 
+     private void flush() {
++        this.truvapaper$keepOrder(); // TruvaPaper
+         if (this.channel.eventLoop().inEventLoop()) {
+             this.channel.flush();
+         } else {
+@@ -716,6 +_,7 @@
+     }
+ 
+     public void disconnect(final DisconnectionDetails details) {
++        this.truvapaper$keepOrder(); // TruvaPaper
+         this.preparing = false; // Spigot
+         this.clearPacketQueue(); // Paper - Optimize network
+         if (this.channel == null) {
 @@ -802,6 +_,7 @@
      }
  

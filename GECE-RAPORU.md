@@ -28,7 +28,8 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 | Entity uyandırmada her entity'yi bir kez gez (`fastActivation`) | commit ea1d876 | 50 botla tick: decor %39 ve %41, mob %14 ve %14 az. ~18 milyon karşılaştırma, 0 fark (6,7 milyonu gerçekçi mesafelerle). Leaf'in `optimize-entity-activation` seçeneğiyle aynı hızda, ama sonuç orijinalle aynı; o seçenek açıksa Leaf'inki çalışır |
 | Flush bekleyen paketleri oyuncu başına tek tamponda topla (`coalesceFrames`) | commit d570eec | 50 botla toplam CPU: mob %36 ve %36, box %26 ve %13 az; çöp mobda %57, boxta %33 az; tick %2-8 az. 54 milyon paket, bayt ve sıra farkı 0. Sıkıştırma ve şifreleme açıkken denenmedi |
 | Ağ thread'ini her pakette uyandırma (`lazyPackets`) | commit d570eec | Küçük kazanç: tick box %3 ve %5, mob %1 ve %2 az; CPU aynı. Doğrulama modu yok. **ViaVersion, ProtocolLib ve PacketEvents ile henüz denenmedi**, sorun çıkarsa önce bu ikisini kapat |
-| Oyuncu konum çubuğunda bağlantı listesini kopyalama (`waypointLookup`) | bu commit | 50 botla mob tick %3,5 ve %4,2, CPU %2 ve %4 az. **Box'ta kazanç yok** (tick +%0,5 ve +%1,4, CPU +%4 ve +%5,5; nedeni bilinmiyor, tekrar bakılacak). 12,9 milyon karşılaştırma, 0 fark |
+| Oyuncu konum çubuğunda bağlantı listesini kopyalama (`waypointLookup`) | commit 75291e1 | 50 botla mob tick %3,5 ve %4,2, CPU %2 ve %4 az. **Box'ta kazanç yok** (tick +%0,5 ve +%1,4, CPU +%4 ve +%5,5; nedeni bilinmiyor, tekrar bakılacak). 12,9 milyon karşılaştırma, 0 fark |
+| Tracker paketlerini oyuncu başına 128'lik gruplarla ilet (`trackerBatch`) | bu commit | 50 botla tick: mob %17 ve %17, box %10 ve %14 az; CPU mob %18 ve %25 az. 40 milyon paketin sırası aynı. Eklenti olaylarından önce biriken paketler yollanır; gerçek eklentilerle denenmedi |
 
 Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
 

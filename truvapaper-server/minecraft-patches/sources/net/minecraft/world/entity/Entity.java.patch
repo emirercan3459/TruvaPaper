@@ -134,3 +134,15 @@
          // CraftBukkit end
      }
  
+@@ -5034,7 +_,11 @@
+         // Paper start - entity tracking events
+         // Since this event cannot be cancelled, we should call it here to catch all "un-tracks"
+         if (io.papermc.paper.event.player.PlayerUntrackEntityEvent.getHandlerList().getRegisteredListeners().length > 0) {
++            // TruvaPaper start - plugins may write to the channel directly
++            final net.truva.truvapaper.network.TrackerBatch batch = player.level().getChunkSource().chunkMap.truvapaper$batch.pause();
+             new io.papermc.paper.event.player.PlayerUntrackEntityEvent(player.getBukkitEntity(), this.getBukkitEntity()).callEvent();
++            batch.resume();
++            // TruvaPaper end
+         }
+         // Paper end - entity tracking events
+     }

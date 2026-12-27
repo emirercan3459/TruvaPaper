@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -1106,7 +_,28 @@
+@@ -1106,7 +_,31 @@
          this.iteratingTrackerEntities = false;
      }
  
@@ -24,11 +24,22 @@
 +    }
 +    // TruvaPaper end - skip tracker checks that cannot change anything
 +
++    public final net.truva.truvapaper.network.TrackerBatch truvapaper$batch = new net.truva.truvapaper.network.TrackerBatch(); // TruvaPaper
++
      private void newTrackerTick() {
++        if (net.truva.truvapaper.network.TrackerBatch.ENABLED) this.truvapaper$batch.start(this.level.players()); // TruvaPaper
 +        if (net.truva.truvapaper.entity.TrackerSkip.ENABLED) this.truvapaper$updateTravel(); // TruvaPaper
          this.iteratingTrackerEntities = true;
          try {
              final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
+@@ -1124,6 +_,7 @@
+                 }
+             }
+         } finally {
++            this.truvapaper$batch.finish(); // TruvaPaper
+             this.iteratingTrackerEntities = false;
+         }
+     }
 @@ -1289,6 +_,7 @@
              @Override
              public boolean add(final ServerPlayerConnection serverPlayerConnection) {
@@ -140,6 +151,29 @@
          }
  
          @Override
+@@ -1444,9 +_,22 @@
+             return this.entity.getId();
+         }
+ 
++        // TruvaPaper start - collect tracker packets
++        private boolean truvapaper$callTrackEvent(final ServerPlayer player) {
++            ChunkMap.this.truvapaper$batch.pause();
++            try {
++                return new io.papermc.paper.event.player.PlayerTrackEntityEvent(player.getBukkitEntity(), this.entity.getBukkitEntity()).callEvent();
++            } finally {
++                ChunkMap.this.truvapaper$batch.resume();
++            }
++        }
++        // TruvaPaper end
++
+         @Override
+         public void sendToTrackingPlayers(final Packet<? super ClientGamePacketListener> packet) {
++            final boolean plain = ChunkMap.this.truvapaper$batch.accepts() && !packet.isTerminal() && packet.isReady() && packet.getExtraPackets() == null; // TruvaPaper
+             for (ServerPlayerConnection connection : this.seenBy()) { // Leaf - petal - Multithreaded tracker
++                if (plain && connection instanceof net.minecraft.server.network.ServerGamePacketListenerImpl listener && listener.connection.truvapaper$collect(packet)) continue; // TruvaPaper - collect tracker packets
+                 connection.send(packet);
+             }
+         }
 @@ -1486,6 +_,7 @@
          }
  
@@ -148,3 +182,21 @@
              org.spigotmc.AsyncCatcher.catchOp("player tracker update"); // Spigot
              if (player != this.entity) {
                  // Paper start - remove allocation of Vec3 here
+@@ -1519,7 +_,7 @@
+                     if (this.seenBy.add(player.connection)) {
+                         this.seenByUpdated(); // Leaf - Multithreaded tracker
+                         // Paper start - entity tracking events
+-                        if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || new io.papermc.paper.event.player.PlayerTrackEntityEvent(player.getBukkitEntity(), this.entity.getBukkitEntity()).callEvent()) {
++                        if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || this.truvapaper$callTrackEvent(player)) {
+                         this.serverEntity.addPairing(player);
+                         if (this.seenBy.size() == 1) {
+                             ChunkMap.this.level.debugSynchronizers().registerEntity(this.entity);
+@@ -1666,7 +_,7 @@
+                 if (visibleToPlayer) {
+                     if (this.seenBy.add(player.connection)) {
+                         // Paper start - entity tracking events
+-                        if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || new io.papermc.paper.event.player.PlayerTrackEntityEvent(player.getBukkitEntity(), this.entity.getBukkitEntity()).callEvent()) {
++                        if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || this.truvapaper$callTrackEvent(player)) {
+                             this.serverEntity.addPairing(player);
+                             if (this.seenBy.size() == 1) {
+                                 ChunkMap.this.level.debugSynchronizers().registerEntity(this.entity);
