@@ -3,8 +3,10 @@ package net.truva.truvapaper.network;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.server.network.ServerPlayerConnection;
 import net.truva.truvapaper.util.Verify;
 
 /**
@@ -20,6 +22,16 @@ public final class TrackerBatch {
     public static final Verify VERIFY = Boolean.getBoolean("truvapaper.trackerBatch.verify") ? new Verify("tracker batch order") : null;
     /** Small enough that the network threads start to encode while the tracker is still running. */
     public static final int SIZE = 128;
+
+    /** -Dtruvapaper.groupPackets=false turns the groups off: every packet is then given to every viewer on its own. */
+    private static final boolean GROUPS = Boolean.parseBoolean(System.getProperty("truvapaper.groupPackets", "true"));
+    private static final int GROUP_SIZE = 8;
+
+    /** The packets of the current entity and who gets them. */
+    private final Packet<?>[] group = new Packet<?>[GROUP_SIZE];
+    private int groupCount;
+    private Object groupTarget;
+    private ServerPlayerConnection[] viewers;
 
     private final List<Connection> connections = new ArrayList<>();
     private Thread owner;
@@ -43,9 +55,53 @@ public final class TrackerBatch {
         return Thread.currentThread() == this.owner && this.open;
     }
 
+    /**
+     * Keeps the packet until {@link #seal}, which has to come before anything else is sent to one of the viewers and before they change.
+     * @return false if the caller has to send it
+     */
+    public boolean group(final Object target, final java.util.function.Supplier<ServerPlayerConnection[]> current, final Packet<?> packet) {
+        if (!GROUPS) {
+            return false;
+        }
+        if (this.groupTarget != target || this.groupCount == GROUP_SIZE) {
+            this.seal();
+            this.groupTarget = target;
+            this.viewers = current.get();
+        }
+        this.group[this.groupCount++] = packet;
+        return true;
+    }
+
+    /** Gives the packets of the current entity to its viewers. */
+    public void seal() {
+        final int count = this.groupCount;
+        if (this.groupTarget == null || Thread.currentThread() != this.owner) {
+            return;
+        }
+        final ServerPlayerConnection[] viewers = this.viewers;
+        this.groupTarget = null;
+        this.viewers = null;
+        this.groupCount = 0;
+        if (count == 0) {
+            return;
+        }
+        final Packet<?>[] packets = java.util.Arrays.copyOf(this.group, count);
+        java.util.Arrays.fill(this.group, 0, count, null);
+        final Object entry = count == 1 ? packets[0] : new PacketGroup(packets);
+        for (final ServerPlayerConnection viewer : viewers) {
+            if (viewer instanceof ServerGamePacketListenerImpl listener && listener.connection.truvapaper$collect(entry, packets)) {
+                continue;
+            }
+            for (final Packet<?> packet : packets) {
+                viewer.send(packet);
+            }
+        }
+    }
+
     /** Plugins may write to the channel directly: before they run, everything collected has to be on its way. */
     public TrackerBatch pause() {
         if (Thread.currentThread() == this.owner && this.open) {
+            this.seal();
             this.open = false;
             for (final Connection connection : this.connections) {
                 connection.truvapaper$handOver();
@@ -61,6 +117,7 @@ public final class TrackerBatch {
     }
 
     public void finish() {
+        this.seal();
         this.open = false;
         for (final Connection connection : this.connections) {
             connection.truvapaper$stopBatch();

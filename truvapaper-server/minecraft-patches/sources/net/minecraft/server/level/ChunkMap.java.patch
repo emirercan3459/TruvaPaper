@@ -32,7 +32,11 @@
          this.iteratingTrackerEntities = true;
          try {
              final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
-@@ -1124,6 +_,7 @@
+@@ -1121,9 +_,11 @@
+                 if (((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$hasPlayers()
+                     || ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkStatus().isOrAfter(FullChunkStatus.ENTITY_TICKING)) {
+                     tracker.serverEntity.sendChanges();
++                    this.truvapaper$batch.seal(); // TruvaPaper - everything of this entity in one go
                  }
              }
          } finally {
@@ -151,7 +155,7 @@
          }
  
          @Override
-@@ -1444,9 +_,22 @@
+@@ -1444,9 +_,24 @@
              return this.entity.getId();
          }
  
@@ -169,9 +173,19 @@
          @Override
          public void sendToTrackingPlayers(final Packet<? super ClientGamePacketListener> packet) {
 +            final boolean plain = ChunkMap.this.truvapaper$batch.accepts() && !packet.isTerminal() && packet.isReady() && packet.getExtraPackets() == null; // TruvaPaper
++            if (plain && ChunkMap.this.truvapaper$batch.group(this, this::seenBy, packet)) return; // TruvaPaper
++            ChunkMap.this.truvapaper$batch.seal(); // TruvaPaper
              for (ServerPlayerConnection connection : this.seenBy()) { // Leaf - petal - Multithreaded tracker
 +                if (plain && connection instanceof net.minecraft.server.network.ServerGamePacketListenerImpl listener && listener.connection.truvapaper$collect(packet)) continue; // TruvaPaper - collect tracker packets
                  connection.send(packet);
+             }
+         }
+@@ -1455,6 +_,7 @@
+         public void sendToTrackingPlayersAndSelf(final Packet<? super ClientGamePacketListener> packet) {
+             this.sendToTrackingPlayers(packet);
+             if (this.entity instanceof ServerPlayer player) {
++                ChunkMap.this.truvapaper$batch.seal(); // TruvaPaper
+                 player.connection.send(packet);
              }
          }
 @@ -1486,6 +_,7 @@

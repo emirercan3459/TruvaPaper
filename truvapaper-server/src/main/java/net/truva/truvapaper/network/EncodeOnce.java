@@ -86,6 +86,19 @@ public final class EncodeOnce {
         return encoder == null ? null : new EncodeOnce(channel, frames, encoder, threshold);
     }
 
+    /** Network thread. @return false if the packets have to be written one by one */
+    public boolean write(final PacketGroup group) {
+        if (!this.channel.isOpen() || net.minecraft.util.profiling.jfr.JvmProfiler.INSTANCE.isRunning()) { // the profiler counts single packets
+            return false;
+        }
+        final byte[] frames = group.frames(this.threshold, packet -> this.encoder.truvapaper$bytes(packet, (ReusablePacket) packet));
+        if (frames == null) {
+            return false;
+        }
+        this.frames.appendFrames(frames);
+        return true;
+    }
+
     /** Network thread. @return false if the packet has to take the normal way */
     public boolean write(final Packet<?> packet) {
         if (!(packet instanceof ReusablePacket reusable) || !this.channel.isOpen()) {

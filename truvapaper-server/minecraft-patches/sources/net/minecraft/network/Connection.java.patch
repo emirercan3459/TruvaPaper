@@ -16,13 +16,13 @@
          final boolean connected = this.isConnected();
          if (!connected && !this.preparing) {
              return;
-@@ -532,7 +_,78 @@
+@@ -532,7 +_,103 @@
      }
      // Paper end - Add netty task scheduling helper
  
 +    // TruvaPaper start - collect tracker packets
 +    private net.truva.truvapaper.network.@Nullable TrackerBatch truvapaper$batch;
-+    private Packet<?> @Nullable [] truvapaper$collected;
++    private Object @Nullable [] truvapaper$collected; // Packet or PacketGroup
 +    private int truvapaper$collectedCount;
 +    private final java.util.Queue<Packet<?>> truvapaper$expected = net.truva.truvapaper.network.TrackerBatch.VERIFY == null ? null : new java.util.concurrent.ConcurrentLinkedQueue<>();
 +
@@ -37,14 +37,22 @@
 +
 +    /** @return false if the packet has to go the normal way */
 +    public final boolean truvapaper$collect(final Packet<?> packet) {
++        if (this.truvapaper$batch != null) this.truvapaper$batch.seal();
++        return this.truvapaper$collect(packet, null);
++    }
++
++    /** @param packets everything in this entry, null if the entry is a packet */
++    public final boolean truvapaper$collect(final Object entry, final Packet<?> @Nullable [] packets) {
 +        final net.truva.truvapaper.network.TrackerBatch batch = this.truvapaper$batch;
 +        if (batch == null || !batch.accepts()) {
 +            return false;
 +        }
-+        this.sentPackets++;
-+        if (this.truvapaper$expected != null) this.truvapaper$expected.add(packet);
-+        if (this.truvapaper$collected == null) this.truvapaper$collected = new Packet<?>[net.truva.truvapaper.network.TrackerBatch.SIZE];
-+        this.truvapaper$collected[this.truvapaper$collectedCount++] = packet;
++        this.sentPackets += packets == null ? 1 : packets.length;
++        if (this.truvapaper$expected != null) {
++            if (packets == null) this.truvapaper$expected.add((Packet<?>) entry); else java.util.Collections.addAll(this.truvapaper$expected, packets);
++        }
++        if (this.truvapaper$collected == null) this.truvapaper$collected = new Object[net.truva.truvapaper.network.TrackerBatch.SIZE];
++        this.truvapaper$collected[this.truvapaper$collectedCount++] = entry;
 +        if (this.truvapaper$collectedCount == net.truva.truvapaper.network.TrackerBatch.SIZE) this.truvapaper$handOver();
 +        return true;
 +    }
@@ -55,25 +63,42 @@
 +        if (count == 0) {
 +            return;
 +        }
-+        final Packet<?>[] packets = this.truvapaper$collected;
++        final Object[] entries = this.truvapaper$collected;
 +        this.truvapaper$collected = null;
 +        this.truvapaper$collectedCount = 0;
 +        this.channel.eventLoop().execute(() -> {
 +            final net.truva.truvapaper.network.EncodeOnce direct = net.truva.truvapaper.network.EncodeOnce.direct(this.channel);
 +            for (int i = 0; i < count; ++i) {
-+                if (direct != null && direct.write(packets[i])) {
-+                    this.truvapaper$checkOrder(packets[i]);
++                if (entries[i] instanceof net.truva.truvapaper.network.PacketGroup group) {
++                    if (direct != null && direct.write(group)) {
++                        if (this.truvapaper$expected != null) for (final Packet<?> packet : group.packets) this.truvapaper$checkOrder(packet);
++                        continue;
++                    }
++                    for (final Packet<?> packet : group.packets) {
++                        this.truvapaper$write(direct, packet);
++                    }
 +                } else {
-+                    this.doSendPacket(packets[i], null, false);
++                    this.truvapaper$write(direct, (Packet<?>) entries[i]);
 +                }
 +            }
 +        });
 +    }
 +
++    private void truvapaper$write(final net.truva.truvapaper.network.@Nullable EncodeOnce direct, final Packet<?> packet) {
++        if (direct != null && direct.write(packet)) {
++            this.truvapaper$checkOrder(packet);
++        } else {
++            this.doSendPacket(packet, null, false);
++        }
++    }
++
 +    /** Has to run before this thread gives anything else to the channel. */
 +    private void truvapaper$keepOrder() {
 +        final net.truva.truvapaper.network.TrackerBatch batch = this.truvapaper$batch;
-+        if (batch != null && batch.accepts()) this.truvapaper$handOver();
++        if (batch != null && batch.accepts()) {
++            batch.seal();
++            this.truvapaper$handOver();
++        }
 +    }
 +
 +    public final void truvapaper$stopBatch() {

@@ -37,6 +37,25 @@ public final class FrameCoalescer extends ChannelOutboundHandlerAdapter {
         this.context = ctx;
     }
 
+    /** Network thread: packets that are already encoded, with their lengths. */
+    void appendFrames(final byte[] frames) {
+        if (this.collected == null) {
+            this.collected = this.context.alloc().ioBuffer(Math.max(this.nextSize, frames.length));
+        }
+        this.collected.writeBytes(frames);
+        if (VERIFY != null) {
+            final ByteBuf buffer = io.netty.buffer.Unpooled.wrappedBuffer(frames);
+            while (buffer.isReadable()) {
+                final byte[] copy = new byte[VarInt.read(buffer)];
+                buffer.readBytes(copy);
+                this.expected.add(copy);
+            }
+        }
+        if (this.collected.readableBytes() >= MAX_SIZE) {
+            this.handOver(this.context);
+        }
+    }
+
     /** Network thread: a packet that is already encoded. With compression, a zero means that the packet is too small for it. */
     void append(final byte[] packet, final boolean compression) {
         final int length = packet.length + (compression ? 1 : 0);
