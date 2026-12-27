@@ -1,0 +1,35 @@
+--- a/io/papermc/paper/entity/activation/ActivationRange.java
++++ b/io/papermc/paper/entity/activation/ActivationRange.java
+@@ -156,6 +_,24 @@
+         maxRange = Math.max(maxRange, villagerActivationRange);
+         maxRange = Math.min((world.spigotConfig.simulationDistance << 4) - 8, maxRange);
+ 
++        // TruvaPaper start - visit every entity once
++        Runnable verify = null;
++        if (net.truva.truvapaper.entity.FastActivation.ENABLED) {
++            final int[] ranges = new int[ACTIVATION_TYPE_COUNT];
++            ranges[ActivationType.MISC.ordinal()] = miscActivationRange;
++            ranges[ActivationType.RAIDER.ordinal()] = raiderActivationRange;
++            ranges[ActivationType.ANIMAL.ordinal()] = animalActivationRange;
++            ranges[ActivationType.MONSTER.ordinal()] = monsterActivationRange;
++            ranges[ActivationType.WATER.ordinal()] = waterActivationRange;
++            ranges[ActivationType.FLYING_MONSTER.ordinal()] = flyingActivationRange;
++            ranges[ActivationType.VILLAGER.ordinal()] = villagerActivationRange;
++            verify = net.truva.truvapaper.entity.FastActivation.activate(world, maxRange, ranges);
++            if (verify == null) {
++                return;
++            }
++        }
++        // TruvaPaper end - visit every entity once
++
+         final AABB[] activationBoxes = new AABB[ACTIVATION_TYPE_COUNT]; // Leaf - SparklyPaper - parallel world ticking
+         // Leaf start - optimize entity activation
+         final boolean tickMarkers = world.paperConfig().entities.markers.tick;
+@@ -219,6 +_,7 @@
+                 // Leaf end - optimize entity activation
+             }
+         }
++        if (verify != null) verify.run(); // TruvaPaper
+     }
+ 
+     /**

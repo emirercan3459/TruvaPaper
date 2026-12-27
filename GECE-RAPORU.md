@@ -24,7 +24,8 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 | Yalnızca havaya dokunan entity'de blok aramasını atla (`insideAir`), boş etki listesini gezme (`skipEmptyEffects`), itişmede kendini bir kez kontrol et (`pushSelfOnce`), kutuyu kopyalama (`reuseBox`) | commit 3b36884 | Hepsi birlikte: box %16-20, farm %7-10, mob %5-6, çok dünya %3-7 daha kısa tick. Altı senaryoda 0 fark |
 | Duran zırh askısı uykusu (`restingArmorStand`) | commit 7951cd1 | 1513 askı + 1000 çerçevede tick %46 ve %55, CPU %41 ve %46 az. 1.753.952 kontrol, 0 fark; 14 askı sürekli rahatsız ediliyor (zemin, su, piston, yerçekimi, ateş, vagon...) |
 | Yerde duran eşyada boş aramaları atla (`restingItem`) | commit b4a3da4 | box'ta tick %11 ve %15, CPU %6 ve %15 az; skyblock'ta ~%2. box'ta 3.289.282 kontrol, 0 fark; 14 eşyanın çevresi sürekli değişiyor (su, lav, çit, tekne...) |
-| Görüş sınırına uzaklığı hatırla, sonuç değişemeyecekse oyuncu-entity kontrolünü atla (`trackerSkip`) | bu commit | 50 botla tick: decor %39 ve %40, box %24 ve %26, mob %13 ve %16 az. Görünürlük eklentiyle sürekli bozulurken ~8,8 milyon kontrol, 0 fark. Leaf'in async tracker'ı açıksa kullanılmaz |
+| Görüş sınırına uzaklığı hatırla, sonuç değişemeyecekse oyuncu-entity kontrolünü atla (`trackerSkip`) | commit 5c7081d | 50 botla tick: decor %39 ve %40, box %24 ve %26, mob %13 ve %16 az. Görünürlük eklentiyle sürekli bozulurken ~8,8 milyon kontrol, 0 fark. Leaf'in async tracker'ı açıksa kullanılmaz |
+| Entity uyandırmada her entity'yi bir kez gez (`fastActivation`) | bu commit | 50 botla tick: decor %39 ve %41, mob %14 ve %14 az. ~18 milyon karşılaştırma, 0 fark (6,7 milyonu gerçekçi mesafelerle). Leaf'in `optimize-entity-activation` seçeneğiyle aynı hızda, ama sonuç orijinalle aynı; o seçenek açıksa Leaf'inki çalışır |
 
 Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
 
@@ -36,7 +37,7 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 50 botlu ilk decor profili: tick'in %44'ü tracker, %30'u entity uyandırma (activation range). Yani çerçeve ve askı asıl oyuncu varken pahalı.
 
 ## Sırada
-1. Entity uyandırma (`fastActivation`), sonra paket gönderimi: 50 botlu mob testinde ana thread 32 ms iken toplam CPU 117 ms/tick
+1. Paket gönderimi: 50 botlu mob testinde ana thread 32 ms iken toplam CPU 117 ms/tick
 2. Hopper, olay dinleyen eklentiyle hopper testi
 3. Ortak iş havuzu + ayar dosyası, sonra paralel mob AI
 4. Bağımsız dünya TPS prototipi

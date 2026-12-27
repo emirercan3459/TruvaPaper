@@ -9,10 +9,11 @@
 #   worlds   12 ayri dunya, her birinde 150 mob (lobi/minigame)
 # BOTS=n: gercek ag baglantisiyla n bot oyuncu girer ve yurur (bench/Bots.java)
 # PLUGIN=1 test eklentisini yukler (bench/plugin). LEAFCFG=<sed ifadesi> leaf-global.yml dosyasini degistirir
+# RANGES=n: entity uyandirma mesafesi (varsayilan 0 = hep uyanik). PORT: ayni anda birden cok dogrulama icin
 # JFR=1 profil alir. WARM/TICKS tick sayisi. Moblar olmez, dogmaz: yuk sabit kalir. Yalnizca 127.0.0.1 dinler.
 set -u
 export LC_ALL=C
-TAG=$1; JAR=$(realpath "$2"); shift 2
+TAG=$1; JAR=$(realpath -- "$2"); [ -f "$JAR" ] || { echo "jar yok: $2"; exit 1; }; shift 2
 ROOT=$(cd "$(dirname "$0")/.." && pwd); D=$ROOT/run/bench-$TAG
 JAVA=${JAVA:-/usr/lib/jvm/java-25-openjdk/bin/java}
 S=${S:-mob}
@@ -21,11 +22,11 @@ mkdir -p "$D/config"; cd "$D" || exit 1
 rm -rf world in out.log gc.log rec.jfr
 # Indirilen kutuphaneleri kosular arasinda paylas
 mkdir -p "$ROOT/run/shared/libraries" "$ROOT/run/shared/cache"; ln -sfn ../shared/libraries libraries; ln -sfn ../shared/cache cache
-cp "$JAR" server.jar
+cp "$JAR" server.jar || exit 1
 [ -f config/leaf-loader.yml ] || cp "$ROOT/run/smoke/config/leaf-loader.yml" config/
 cat > server.properties <<P
 server-ip=127.0.0.1
-server-port=25599
+server-port=${PORT:-25599}
 online-mode=false
 level-seed=12345
 level-type=minecraft\:flat
@@ -41,6 +42,7 @@ gamemode=creative
 P
 printf "settings:\n  connection-throttle: -1\n" > bukkit.yml
 cp "$ROOT/bench/spigot.yml" spigot.yml
+[ -n "${RANGES:-}" ] && sed -i "s/: 0$/: $RANGES/" spigot.yml
 [ "$S" = terrain ] && sed -i '/^level-type/d;/^generator-settings/d' server.properties
 mkdir -p plugins; rm -f plugins/TruvaBench.jar; [ -n "${PLUGIN:-}" ] && { "$ROOT/bench/plugin/build.sh" "$D/plugins/TruvaBench.jar" || exit 1; }
 if [ -n "${LEAFCFG:-}" ]; then sed -i "$LEAFCFG" config/leaf-global.yml; fi
@@ -56,7 +58,7 @@ waitfor 'Done (' 1 240 || { echo "acilmadi"; tail -20 out.log; exit 1; }
 sleep 3
 cat load.txt >&3
 if [ -n "${BOTS:-}" ]; then
-  "$JAVA" -Xmx512M -XX:+UseSerialGC "$ROOT/bench/Bots.java" "$BOTS" > bots.log 2>&1 & BP=$!
+  "$JAVA" -Xmx512M -XX:+UseSerialGC "$ROOT/bench/Bots.java" "$BOTS" "${PORT:-25599}" > bots.log 2>&1 & BP=$!
   waitfor 'joined the game' "$BOTS" 120 || { echo "botlar giremedi"; tail -5 bots.log; kill $BP; exit 1; }
   for b in $(seq 0 $((BOTS-1))); do echo "tp Bot$b $((8+b%10*11)) -60 $((8+b/10*16))"; done >&3; sleep 3
 fi
