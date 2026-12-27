@@ -104,9 +104,23 @@ public final class WorldThreads {
 
     public static void end(final ServerLevel level) {
         if (!SLOW.isEmpty() && SLOW.startsWith(level.dimension().identifier() + ":")) {
-            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(Long.parseLong(SLOW.substring(SLOW.lastIndexOf(':') + 1))));
+            // Like many entities that take 1 ms each
+            final long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Long.parseLong(SLOW.substring(SLOW.lastIndexOf(':') + 1)));
+            while (System.nanoTime() < end) {
+                LockSupport.parkNanos(1_000_000L);
+                checkpoint(level);
+            }
         }
         level.truvapaper$gate.endTick();
+    }
+
+    private static final boolean CHECKPOINTS = Boolean.parseBoolean(System.getProperty("truvapaper.worldThreads.checkpoints", "true"));
+
+    /** World thread, between two entities. */
+    public static void checkpoint(final Level level) {
+        if (active() && CHECKPOINTS && level instanceof ServerLevel world && world.truvapaper$gate.isOwner() && !WorldGate.insidePlugins()) {
+            world.truvapaper$gate.checkpoint();
+        }
     }
 
     /** Main thread, after the ticks were started. Plugins of the worlds may run meanwhile. */

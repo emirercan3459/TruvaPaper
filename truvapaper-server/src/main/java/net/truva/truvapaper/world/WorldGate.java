@@ -35,7 +35,7 @@ public final class WorldGate {
     private final ReentrantLock state = new ReentrantLock();
     private final Condition changed = this.state.newCondition();
     private volatile Thread owner;
-    private boolean wanted;
+    private volatile boolean wanted;
     /** A thread of another world keeps or kept this one. Guarded by the plugin lock. */
     private boolean kept;
 
@@ -85,7 +85,23 @@ public final class WorldGate {
         this.release();
     }
 
-    /** World thread in plugin code: take this world until the end of the tick. */
+    /**
+     * World thread, between the ticks of two entities, where nothing of them is still in use: whoever waits for this world gets it now
+     * instead of at the end of the tick. Anything may change here, just like in an event.
+     */
+    public void checkpoint() {
+        final List<WorldGate> kept = KEPT.get();
+        if (!kept.isEmpty()) {
+            kept.forEach(WorldGate::release);
+            kept.clear();
+        }
+        if (this.wanted) {
+            this.release();
+            this.acquire(false);
+        }
+    }
+
+    /** World thread in plugin code: take this world until the end of the tick or the next {@link #checkpoint}. */
     public void keep() {
         if (this.isOwner() && !TAKEN.contains(this)) {
             return; // its own world or already kept

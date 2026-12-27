@@ -65,7 +65,7 @@ if [ -n "${BOTS:-}" ]; then
 fi
 if [ -n "${WTEST:-}" ]; then # Bagimsiz dunya testi: sprint yok, TruvaBench'teki WorldTest gercek zamanda olcer
   for b in $(seq 0 $((${BOTS:-0}/2-1))); do echo "execute in ${SLOWWORLD} run tp Bot$b 8 -60 8"; done >&3
-  waitfor 'DUNYA TPS' 1 140 || { echo "DUNYA TESTI BITMEDI"; "$(dirname "$JAVA")/jstack" $PID > stack.txt; }
+  waitfor 'DUNYA TPS' 1 ${WAIT:-140} || { echo "DUNYA TESTI BITMEDI"; "$(dirname "$JAVA")/jstack" $PID > stack.txt; }
   echo stop >&3; exec 3>&-; for _ in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 0.5; done; kill $PID 2>/dev/null && echo "KAPANMADI"; trap - EXIT
   [ -n "${BOTS:-}" ] && { wait $BP; tail -2 bots.log; }
   echo "== $TAG"; grep -E 'DUNYA|HATA|BEKLEME|verify: checked' out.log | cut -c1-900; grep -E 'ERROR|Exception' out.log | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-220 | sort | uniq -c | sort -rn | head -8; exit 0

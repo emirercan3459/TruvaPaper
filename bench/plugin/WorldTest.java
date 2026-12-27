@@ -22,7 +22,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Bagimsiz dunya testi: dunya basina TPS, eklenti kodu ayni anda iki thread'de mi, sandiklar arasi tasimada esya kaybi/cogalmasi var mi. */
 final class WorldTest implements Listener {
-    private static final int SECONDS = 25, ITEMS = 64;
+    private static final int SECONDS = Integer.getInteger("bench.worlds.seconds", 25), ITEMS = 64;
     private final JavaPlugin plugin;
     private final List<World> worlds = new ArrayList<>();
     private final AtomicInteger errors = new AtomicInteger();
@@ -60,6 +60,7 @@ final class WorldTest implements Listener {
             this.enter();
             for (int i = 0; i < this.perTick; i++) this.move();
             if (this.perTick > 0) this.players(); else for (final Player player : Bukkit.getOnlinePlayers()) player.sendMessage("duyuru");
+            if (TRAVEL && Bukkit.getCurrentTick() % 60 == 0) this.temporary();
             this.leave();
             this.worstTask = Math.max(this.worstTask, System.nanoTime() - t);
             if (System.nanoTime() - start > SECONDS * 1_000_000_000L) this.finish(before, tick, (System.nanoTime() - start) / 1e9);
@@ -148,6 +149,25 @@ final class WorldTest implements Listener {
     @EventHandler
     public void onChunk(final org.bukkit.event.world.ChunkUnloadEvent event) { this.chunk(); }
 
+    /** Calisirken dunya acar, oyuncu ve esya sokar, geri cikarir ve dunyayi siler */
+    private World temporary;
+    private int created;
+    private void temporary() {
+        if (this.temporary == null) {
+            this.temporary = new org.bukkit.WorldCreator("gecici_" + this.created++).type(org.bukkit.WorldType.FLAT).generateStructures(false).createWorld();
+            if (this.temporary == null) { this.fail("dunya acilmadi"); return; }
+            for (int i = 0; i < 20; i++) this.temporary.spawn(new org.bukkit.Location(this.temporary, i % 5, -60, i / 5), org.bukkit.entity.Cow.class);
+            final Player guest = Bukkit.getOnlinePlayers().iterator().next();
+            if (!guest.teleport(new org.bukkit.Location(this.temporary, 8.5, -60, 8.5)) || guest.getWorld() != this.temporary) this.fail("gecici dunyaya giremedi");
+            return;
+        }
+        for (final Player player : this.temporary.getPlayers()) if (!player.teleport(new org.bukkit.Location(this.worlds.get(0), 8.5, 101, 8.5))) this.fail("gecici dunyadan cikamadi");
+        if (!Bukkit.unloadWorld(this.temporary, false) || Bukkit.getWorld(this.temporary.getName()) != null) this.fail("dunya silinmedi");
+        this.temporary = null;
+        this.unloaded++;
+    }
+    private int unloaded;
+
     private void chunk() {
         if (!this.running || !TRAVEL) return;
         this.enter();
@@ -158,6 +178,7 @@ final class WorldTest implements Listener {
 
     private void finish(final Map<World, Long> before, final int tick, final double seconds) {
         this.running = false;
+        if (this.temporary != null) this.temporary();
         int sum = 0;
         final StringBuilder tps = new StringBuilder();
         for (final World world : this.worlds) {
@@ -170,7 +191,7 @@ final class WorldTest implements Listener {
             if (in != 1 || !player.isValid()) this.fail(player.getName() + " " + in + " dunyada, gecerli=" + player.isValid());
         }
         if (Bukkit.getOnlinePlayers().size() < Integer.getInteger("bench.worlds.players", 10)) this.fail("oyuncu dustu");
-        if (TRAVEL) this.plugin.getLogger().info("DUNYA OLAY ICI: isinlanma " + this.trips + ", dogma " + this.respawns + ", chunk yukleme " + this.loads + ", chunk olayi " + this.chunks + ", oyuncu " + Bukkit.getOnlinePlayers().size());
+        if (TRAVEL) this.plugin.getLogger().info("DUNYA OLAY ICI: isinlanma " + this.trips + ", dogma " + this.respawns + ", chunk yukleme " + this.loads + ", chunk olayi " + this.chunks + ", acilip silinen dunya " + this.unloaded + ", oyuncu " + Bukkit.getOnlinePlayers().size());
         final int want = this.worlds.size() * ITEMS;
         final boolean ok = sum == want && this.errors.get() == 0;
         this.plugin.getLogger().info(String.format(java.util.Locale.ROOT, "DUNYA TESTI %s: esya %d/%d, hata %d, tasima %d, olay %d (dunya thread'inden %d), ana thread %.1f TPS, en uzun gorev %.0f ms", ok ? "TAMAM" : "BASARISIZ",

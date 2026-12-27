@@ -51,7 +51,7 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 - **Leaf'in paralel tracker'ı** (`async-entity-tracker`): bizim tek thread'li tracker'a göre tick kısalmadı, CPU mob %66, box %99 fazla. Tek geçerli tur var: ilk turda ayar dosyası henüz yoktu ve seçenek açılmamıştı. Kapalı kalıyor.
 
 ## Sırada
-1. Dünya prototipi: gerçek eklentilerle deneme, çalışırken dünya yükleme/silme, uzun koşu
+1. Dünya prototipi: gerçek eklentilerle deneme, saatler süren koşu, kapalıyken hız ölçümü (5. adım)
 2. ViaVersion ile eski sürümden giren oyuncu, ProtocolLib (güncel sürümü 26.4 istiyor), şifreleme açıkken paket yamaları
 3. Fırın gibi diğer blokların kopyası ve `BlockState.update()` hâlâ NBT üzerinden
 4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
@@ -109,3 +109,15 @@ Prototip sırası: 2 dünya + test eklentisi -> kilitlenme testi -> bağımsız 
 - Eklenti, dünya thread'inden gelen bir olayda oyuncuyu başka dünyaya ışınlayabilir. O thread yeni dünyayı kendi tick'i bitene kadar tutar, çünkü olaydan sonra aynı oyuncuyu işlemeye devam eder.
 - Olay içinden `spigot().respawn()` kilitlenirdi (dünya ana thread'i, ana thread dünyayı bekler). Artık doğrudan çalışır.
 - Test `bench/worlds.sh <jar> gezgin` (25 sn, tek koşu): 40 ışınlama, 15 doğma, 26 başka dünyada chunk yükleme, 3.748 chunk olayı. Eşya 960/960, her oyuncu tek dünyada, 89.281 denetimde 0 ihlal, kilitlenme yok.
+
+### Prototip 5. adım: yavaş dünya kendini iki varlık arasında ödünç veriyor
+Eskiden eklenti geciken dünyaya dokununca o tick'in bitmesini bekliyordu. Artık dünya, her varlık ve blok tick'inden sonra bekleyen var mı diye bakıyor ve varsa kısa süre yerini veriyor. Olay anında ödünç vermekle aynı kural, yani yeni bir davranış türü eklemiyor.
+
+| 25 sn, tek koşu, eklenti her tick rastgele dünya ve oyunculara dokunuyor | Yavaş dünya | Diğer 14 dünya | En uzun eklenti görevi |
+|---|---|---|---|
+| Ödünç vermeden (`tampon` kontrolü) | 6,1 TPS | 14,8 TPS | 141 ms |
+| Ödünç vererek | 5,0 TPS | **20,0 TPS** | 16 ms |
+
+- Yapay gecikme artık 1 ms'lik parçalardan oluşuyor (çok sayıda varlık gibi). Tek bir varlık veya eklenti olayı 150 ms sürerse beklemek yine gerekir.
+- 65 saniyelik `gezgin` koşusu: 61 ışınlama, 16 doğma, 9.703 chunk olayı, çalışırken 11 dünya açılıp silindi. Eşya 960/960, 143.489 denetimde 0 ihlal, diğer dünyalar 19,9 TPS.
+- `bench/gate.sh` 72,6 milyon olayla yine temiz.

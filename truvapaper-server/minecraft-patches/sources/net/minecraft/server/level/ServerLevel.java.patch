@@ -12,3 +12,11 @@
      public final java.util.concurrent.ConcurrentLinkedQueue<org.dreeam.leaf.async.world.WorldReadRequest> asyncReadRequestQueue;
      private volatile boolean isShuttingDown = false; // Shutdown handling for async reads
      // Leaf end - SparklyPaper - parallel world ticking
+@@ -1143,6 +_,7 @@
+                                     if (!org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled) // Leaf - SparklyPaper - parallel world ticking (only run mid-tick at the end of each tick / fixes concurrency bugs related to executeMidTickTasks)
+                                     this.moonrise$midTickTasks(); // Paper - rewrite chunk system
+                                     // Gale end - Airplane - remove lambda from ticking guard - copied from guardEntityTick
++                                    net.truva.truvapaper.world.WorldThreads.checkpoint(this); // TruvaPaper
+                                     profiler.pop();
+                                 }
+                             }
