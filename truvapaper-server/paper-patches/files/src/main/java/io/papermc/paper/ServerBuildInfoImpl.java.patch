@@ -1,0 +1,10 @@
+--- a/src/main/java/io/papermc/paper/ServerBuildInfoImpl.java
++++ b/src/main/java/io/papermc/paper/ServerBuildInfoImpl.java
+@@ -72,6 +_,7 @@
+             || brandId.equals(BRAND_PAPER_ID)
+             || brandId.equals(BRAND_GALE_ID) // Gale - branding changes
+             || brandId.equals(BRAND_PUFFERFISH_ID)
++            || brandId.equals(BRAND_LEAF_ID) // TruvaPaper - stay compatible with plugins that check for Leaf
+             || brandId.equals(BRAND_PURPUR_ID);
+             // Leaf end - Rebrand
+     }
