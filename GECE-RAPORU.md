@@ -29,7 +29,8 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 | Flush bekleyen paketleri oyuncu başına tek tamponda topla (`coalesceFrames`) | commit d570eec | 50 botla toplam CPU: mob %36 ve %36, box %26 ve %13 az; çöp mobda %57, boxta %33 az; tick %2-8 az. 54 milyon paket, bayt ve sıra farkı 0. Sıkıştırma ve şifreleme açıkken denenmedi |
 | Ağ thread'ini her pakette uyandırma (`lazyPackets`) | commit d570eec | Küçük kazanç: tick box %3 ve %5, mob %1 ve %2 az; CPU aynı. Doğrulama modu yok. **ViaVersion, ProtocolLib ve PacketEvents ile henüz denenmedi**, sorun çıkarsa önce bu ikisini kapat |
 | Oyuncu konum çubuğunda bağlantı listesini kopyalama (`waypointLookup`) | commit 75291e1 | 50 botla mob tick %3,5 ve %4,2, CPU %2 ve %4 az. **Box'ta kazanç yok** (tick +%0,5 ve +%1,4, CPU +%4 ve +%5,5; nedeni bilinmiyor, tekrar bakılacak). 12,9 milyon karşılaştırma, 0 fark |
-| Tracker paketlerini oyuncu başına 128'lik gruplarla ilet (`trackerBatch`) | bu commit | 50 botla tick: mob %17 ve %17, box %10 ve %14 az; CPU mob %18 ve %25 az. 40 milyon paketin sırası aynı. Eklenti olaylarından önce biriken paketler yollanır; gerçek eklentilerle denenmedi |
+| Tracker paketlerini oyuncu başına 128'lik gruplarla ilet (`trackerBatch`) | commit 180f1f1 | 50 botla tick: mob %17 ve %17, box %10 ve %14 az; CPU mob %18 ve %25 az. 40 milyon paketin sırası aynı. Eklenti olaylarından önce biriken paketler yollanır; gerçek eklentilerle denenmedi |
+| Son bulunan oyuncu hâlâ yakınsa mob silinme kontrolünde bütün oyuncuları arama (`despawnSkip`) | bu commit | 50 botla mob tick %2,9 ve %4,2, CPU %7 ve %4 az. 1,16 milyon kontrol, 0 fark |
 
 Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
 

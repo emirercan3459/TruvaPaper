@@ -1,0 +1,33 @@
+--- a/net/minecraft/world/entity/Mob.java
++++ b/net/minecraft/world/entity/Mob.java
+@@ -815,11 +_,22 @@
+         return this.isPassenger() || this.isLeashed();
+     }
+ 
++    private @Nullable Entity truvapaper$nearPlayer; // TruvaPaper - kept this mob from despawning last time
++
+     @Override
+     public void checkDespawn() {
+         if (this.level().getDifficulty() == Difficulty.PEACEFUL && this.despawnInPeacefulOverride.toBooleanOrElse(!this.getType().isAllowedInPeaceful())) { // Paper - allow changing despawnInPeaceful
+             this.discard(EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
+         } else {
++            // TruvaPaper start - do not search while the last found player is near
++            if (this.truvapaper$nearPlayer != null) {
++                if (net.truva.truvapaper.entity.DespawnSkip.staysNear(this, this.truvapaper$nearPlayer)) {
++                    this.noActionTime = 0;
++                    return;
++                }
++                this.truvapaper$nearPlayer = null;
++            }
++            // TruvaPaper end
+             boolean isPersistent = this.isPersistenceRequired() || this.requiresCustomPersistence();
+             Entity player = this.level().findNearbyPlayer(this, -1.0, EntitySelector.PLAYER_AFFECTS_SPAWNING); // Paper - Affects Spawning API
+             if (player != null) {
+@@ -846,6 +_,7 @@
+                 } else {
+                     // Paper end - Configurable despawn distances
+                     this.noActionTime = 0;
++                    if (net.truva.truvapaper.entity.DespawnSkip.ENABLED) this.truvapaper$nearPlayer = player; // TruvaPaper
+                 }
+             }
+         }
