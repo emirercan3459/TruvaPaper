@@ -1,0 +1,81 @@
+--- a/net/minecraft/server/waypoints/ServerWaypointManager.java
++++ b/net/minecraft/server/waypoints/ServerWaypointManager.java
+@@ -19,6 +_,29 @@
+     private final Set<WaypointTransmitter> waypoints = new HashSet<>();
+     private final Set<ServerPlayer> players = new HashSet<>();
+     private final Table<ServerPlayer, WaypointTransmitter, WaypointTransmitter.Connection> connections = HashBasedTable.create();
++    // TruvaPaper start - look connections up instead of copying them for every movement of every player
++    private static final boolean DIRECT_LOOKUP = Boolean.parseBoolean(System.getProperty("truvapaper.waypointLookup", "true"));
++    private static final net.truva.truvapaper.util.Verify VERIFY = Boolean.getBoolean("truvapaper.waypointLookup.verify") ? new net.truva.truvapaper.util.Verify("waypoint lookup") : null;
++    /** Live views of the table rows, so that a lookup does not create a new view. Same keys as {@link #players}. */
++    private final Map<ServerPlayer, Map<WaypointTransmitter, WaypointTransmitter.Connection>> rows = new java.util.HashMap<>();
++
++    private void truvapaper$update(final ServerPlayer player, final WaypointTransmitter waypoint, final WaypointTransmitter.@org.jspecify.annotations.Nullable Connection connection) {
++        if (connection != null) {
++            this.updateConnection(player, waypoint, connection);
++        } else {
++            this.createConnection(player, waypoint);
++        }
++    }
++
++    /** The original updates everything in the table and creates the rest: both must see the same pairs. */
++    private static <K> void truvapaper$verify(final Map<K, WaypointTransmitter.Connection> original, final Set<K> all, final java.util.function.Function<K, WaypointTransmitter.Connection> lookup) {
++        VERIFY.check(all.containsAll(original.keySet()), "connection without owner");
++        for (final K key : all) {
++            VERIFY.check(original.get(key) == lookup.apply(key), key);
++        }
++    }
++    // TruvaPaper end
++
+     // Paper start - optimize ServerWaypointManager with locator bar disabled
+     public boolean locatorBarEnabled; // Avoid a gamerule lookup for each player
+ 
+@@ -46,6 +_,15 @@
+         if (!this.locatorBarEnabled) return; // Paper - optimize ServerWaypointManager with locator bar disabled
+         if (org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled) ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.level, "Cannot update waypoints off-main"); // Leaf - SparklyPaper - parallel world ticking
+         if (this.waypoints.contains(waypoint)) {
++            // TruvaPaper start - look connections up
++            if (DIRECT_LOOKUP) {
++                if (VERIFY != null) truvapaper$verify(Tables.transpose(this.connections).row(waypoint), this.players, player -> this.rows.get(player).get(waypoint));
++                for (final Entry<ServerPlayer, Map<WaypointTransmitter, WaypointTransmitter.Connection>> row : this.rows.entrySet()) {
++                    this.truvapaper$update(row.getKey(), waypoint, row.getValue().get(waypoint));
++                }
++                return;
++            }
++            // TruvaPaper end
+             Map<ServerPlayer, WaypointTransmitter.Connection> playerConnection = Tables.transpose(this.connections).row(waypoint);
+             SetView<ServerPlayer> potentialPlayers = Sets.difference(this.players, playerConnection.keySet());
+ 
+@@ -70,6 +_,7 @@
+     public void addPlayer(final ServerPlayer player) {
+         if (org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled) ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.level, "Cannot add player to waypoints off-main"); // Leaf - SparklyPaper - parallel world ticking
+         this.players.add(player);
++        this.rows.putIfAbsent(player, this.connections.row(player)); // TruvaPaper
+ 
+         if (this.locatorBarEnabled) { // Paper - optimize ServerWaypointManager with locator bar disabled
+         for (WaypointTransmitter waypoint : this.waypoints) {
+@@ -85,6 +_,16 @@
+     public void updatePlayer(final ServerPlayer player) {
+         if (!this.locatorBarEnabled) return; // Paper - optimize ServerWaypointManager with locator bar disabled
+         if (org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled) ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.level, "Cannot update player for waypoints off-main"); // Leaf - SparklyPaper - parallel world ticking
++        // TruvaPaper start - look connections up
++        final Map<WaypointTransmitter, WaypointTransmitter.Connection> row = DIRECT_LOOKUP ? this.rows.get(player) : null;
++        if (row != null) {
++            if (VERIFY != null) truvapaper$verify(this.connections.row(player), this.waypoints, row::get);
++            for (final WaypointTransmitter waypoint : this.waypoints) {
++                this.truvapaper$update(player, waypoint, row.get(waypoint));
++            }
++            return;
++        }
++        // TruvaPaper end
+         Map<WaypointTransmitter, WaypointTransmitter.Connection> waypointConnections = this.connections.row(player);
+         SetView<WaypointTransmitter> potentialWaypoints = Sets.difference(this.waypoints, waypointConnections.keySet());
+ 
+@@ -105,6 +_,7 @@
+         });
+         this.untrackWaypoint(player);
+         this.players.remove(player);
++        this.rows.remove(player); // TruvaPaper
+     }
+ 
+     public void breakAllConnections() {

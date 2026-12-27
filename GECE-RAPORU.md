@@ -26,8 +26,9 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 | Yerde duran eşyada boş aramaları atla (`restingItem`) | commit b4a3da4 | box'ta tick %11 ve %15, CPU %6 ve %15 az; skyblock'ta ~%2. box'ta 3.289.282 kontrol, 0 fark; 14 eşyanın çevresi sürekli değişiyor (su, lav, çit, tekne...) |
 | Görüş sınırına uzaklığı hatırla, sonuç değişemeyecekse oyuncu-entity kontrolünü atla (`trackerSkip`) | commit 5c7081d | 50 botla tick: decor %39 ve %40, box %24 ve %26, mob %13 ve %16 az. Görünürlük eklentiyle sürekli bozulurken ~8,8 milyon kontrol, 0 fark. Leaf'in async tracker'ı açıksa kullanılmaz |
 | Entity uyandırmada her entity'yi bir kez gez (`fastActivation`) | commit ea1d876 | 50 botla tick: decor %39 ve %41, mob %14 ve %14 az. ~18 milyon karşılaştırma, 0 fark (6,7 milyonu gerçekçi mesafelerle). Leaf'in `optimize-entity-activation` seçeneğiyle aynı hızda, ama sonuç orijinalle aynı; o seçenek açıksa Leaf'inki çalışır |
-| Flush bekleyen paketleri oyuncu başına tek tamponda topla (`coalesceFrames`) | bu commit | 50 botla toplam CPU: mob %36 ve %36, box %26 ve %13 az; çöp mobda %57, boxta %33 az; tick %2-8 az. 54 milyon paket, bayt ve sıra farkı 0. Sıkıştırma ve şifreleme açıkken denenmedi |
-| Ağ thread'ini her pakette uyandırma (`lazyPackets`) | bu commit | Küçük kazanç: tick box %3 ve %5, mob %1 ve %2 az; CPU aynı. Doğrulama modu yok. **ViaVersion, ProtocolLib ve PacketEvents ile henüz denenmedi**, sorun çıkarsa önce bu ikisini kapat |
+| Flush bekleyen paketleri oyuncu başına tek tamponda topla (`coalesceFrames`) | commit d570eec | 50 botla toplam CPU: mob %36 ve %36, box %26 ve %13 az; çöp mobda %57, boxta %33 az; tick %2-8 az. 54 milyon paket, bayt ve sıra farkı 0. Sıkıştırma ve şifreleme açıkken denenmedi |
+| Ağ thread'ini her pakette uyandırma (`lazyPackets`) | commit d570eec | Küçük kazanç: tick box %3 ve %5, mob %1 ve %2 az; CPU aynı. Doğrulama modu yok. **ViaVersion, ProtocolLib ve PacketEvents ile henüz denenmedi**, sorun çıkarsa önce bu ikisini kapat |
+| Oyuncu konum çubuğunda bağlantı listesini kopyalama (`waypointLookup`) | bu commit | 50 botla mob tick %3,5 ve %4,2, CPU %2 ve %4 az. **Box'ta kazanç yok** (tick +%0,5 ve +%1,4, CPU +%4 ve +%5,5; nedeni bilinmiyor, tekrar bakılacak). 12,9 milyon karşılaştırma, 0 fark |
 
 Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
 
