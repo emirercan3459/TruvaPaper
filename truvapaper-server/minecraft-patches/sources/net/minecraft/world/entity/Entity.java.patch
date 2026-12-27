@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -1073,6 +_,18 @@
+@@ -1073,6 +_,40 @@
          profiler.pop();
      }
  
@@ -15,6 +15,28 @@
 +        this.checkBelowWorld();
 +    }
 +    // TruvaPaper end - resting armor stands
++
++    // TruvaPaper start - resting items
++    protected boolean truvapaper$isRestingItem() {
++        return !this.truvapaper$isBusy() && !this.wasInPowderSnow && !this.isInWater() && !this.isInLava()
++            && this.remainingFireTicks <= 0 && this.remainingFireTicks == -this.getFireImmuneTicks()
++            && this.truvapaper$onlyTouchedAir(this.finalMovementsThisTick)
++            && net.truva.truvapaper.entity.RestingItem.isFree(this.level(), this, this.getBoundingBox());
++    }
++
++    /** What is left of baseTick and applyEffectsFromBlocks when nothing is touched. */
++    protected void truvapaper$restingItemTick() {
++        this.computeSpeed();
++        this.truvapaper$restingTick();
++        this.setSharedFlagOnFire(false);
++    }
++
++    protected void truvapaper$stepOnFloor() {
++        final BlockPos effectPos = this.getOnPosLegacy();
++        final BlockState effectState = this.level().getBlockState(effectPos);
++        effectState.getBlock().stepOn(this.level(), effectPos, effectState, this);
++    }
++    // TruvaPaper end - resting items
 +
      protected void computeSpeed() {
          if (this.lastKnownPosition == null) {
@@ -54,7 +76,7 @@
              LongSet visitedBlocks = this.visitedBlocks;
  
              for (Entity.Movement movement : movements) {
-@@ -2013,8 +_,39 @@
+@@ -2013,8 +_,38 @@
              }
  
              visitedBlocks.clear();
@@ -72,8 +94,8 @@
 +        if (movements.isEmpty() || level.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS)) {
 +            return false;
 +        }
-+        double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
-+        double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
++        final Vec3 pos = this.position();
++        double minX = pos.x, minY = pos.y, minZ = pos.z, maxX = pos.x, maxY = pos.y, maxZ = pos.z;
 +        for (int i = 0, len = movements.size(); i < len; ++i) {
 +            final Entity.Movement movement = movements.get(i);
 +            final Vec3 from = movement.from;
@@ -86,11 +108,10 @@
 +            maxZ = Math.max(maxZ, Math.max(from.z, to.z));
 +        }
 +        final AABB box = this.getBoundingBox();
-+        final Vec3 pos = this.position();
-+        // The original search shrinks the box by 1.0E-5, stay a little larger than that
++        // The original search shrinks the box by 1.0E-5 and the collision check by 1.0E-7, stay as large as the latter
 +        return net.truva.truvapaper.collision.InsideAir.onlyAir(level,
-+            minX + (box.minX - pos.x) + 1.0E-6, minY + (box.minY - pos.y) + 1.0E-6, minZ + (box.minZ - pos.z) + 1.0E-6,
-+            maxX + (box.maxX - pos.x) - 1.0E-6, maxY + (box.maxY - pos.y) - 1.0E-6, maxZ + (box.maxZ - pos.z) - 1.0E-6);
++            minX + (box.minX - pos.x) + 1.0E-7, minY + (box.minY - pos.y) + 1.0E-7, minZ + (box.minZ - pos.z) + 1.0E-7,
++            maxX + (box.maxX - pos.x) - 1.0E-7, maxY + (box.maxY - pos.y) - 1.0E-7, maxZ + (box.maxZ - pos.z) - 1.0E-7);
 +    }
 +    // TruvaPaper end - skip the search when only air was touched
  

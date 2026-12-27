@@ -1,0 +1,63 @@
+--- a/net/minecraft/world/entity/item/ItemEntity.java
++++ b/net/minecraft/world/entity/item/ItemEntity.java
+@@ -152,6 +_,19 @@
+         if (this.getItem().isEmpty()) {
+             this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
+         } else {
++            // TruvaPaper start - resting items
++            final boolean restingFound = net.truva.truvapaper.entity.RestingItem.ENABLED && this.onGround() && (this.tickCount + this.getId()) % 4 != 0
++                && !(this.getDeltaMovement().horizontalDistanceSqr() > 1.0E-5F) && !this.level().isClientSide() && this.truvapaper$isRestingItem();
++            final boolean resting = restingFound && net.truva.truvapaper.entity.RestingItem.VERIFY == null;
++            final Vec3 verifyPosition = this.position();
++            final int verifyFire = this.getRemainingFireTicks();
++            if (resting) {
++                this.truvapaper$restingItemTick();
++                if (this.isRemoved()) {
++                    return;
++                }
++            } else
++            // TruvaPaper end - resting items
+             super.tick();
+             if (this.pickupDelay > 0 && this.pickupDelay != 32767) {
+                 this.pickupDelay--;
+@@ -169,15 +_,21 @@
+                 this.applyGravity();
+             }
+ 
+-            if (this.level().isClientSide()) {
++            if (resting || this.level().isClientSide()) { // TruvaPaper - resting items
+                 this.noPhysics = false;
+             } else {
+                 this.noPhysics = !this.level().noCollision(this, this.getBoundingBox().deflate(1.0E-7));
++                if (restingFound) net.truva.truvapaper.entity.RestingItem.VERIFY.check(!this.noPhysics, this); // TruvaPaper - resting items
+                 if (this.noPhysics) {
+                     this.moveTowardsClosestSpace(this.getX(), (this.getBoundingBox().minY + this.getBoundingBox().maxY) / 2.0, this.getZ());
+                 }
+             }
+ 
++            // TruvaPaper start - resting items
++            if (resting) {
++                this.truvapaper$stepOnFloor();
++            } else
++            // TruvaPaper end - resting items
+             if (this.onGround() && !(this.getDeltaMovement().horizontalDistanceSqr() > 1.0E-5F) && (this.tickCount + this.getId()) % 4 != 0) { // Paper - Diff on change; ActivationRange immunity
+                 this.applyEffectsFromBlocksForLastMovements();
+             } else {
+@@ -214,7 +_,16 @@
+                 this.age++;
+             }
+ 
+-            this.needsSync = this.needsSync | this.updateFluidInteraction();
++            // TruvaPaper start - resting items
++            if (!resting) {
++                final boolean inFluid = this.updateFluidInteraction();
++                this.needsSync = this.needsSync | inFluid;
++                if (restingFound) {
++                    net.truva.truvapaper.entity.RestingItem.VERIFY.check(!inFluid && !this.isInWater() && !this.isInLava() && !this.isInPowderSnow
++                        && this.position().equals(verifyPosition) && this.getRemainingFireTicks() == verifyFire, this);
++                }
++            }
++            // TruvaPaper end - resting items
+             if (!this.level().isClientSide()) {
+                 double value = this.getDeltaMovement().subtract(oldMovement).lengthSqr();
+                 if (value > 0.01) {

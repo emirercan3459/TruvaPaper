@@ -58,6 +58,16 @@ elif S == "box":
     lines += ["execute if score t bench matches 40 run fill 0 -60 0 31 -50 31 stone",
               "execute if score t bench matches 41 run fill 0 -55 0 31 -55 31 iron_ore",
               "execute if score t bench matches 50.. run scoreboard players set t bench 0"]
+    # Yerde duran esyanin cevresi degisir: uyuyan esya ayni tick farkina varmali
+    for n, (dy, b) in enumerate([(-1, "air"), (0, "water"), (0, "lava"), (0, "fire"), (0, "stone"), (0, "cobweb"), (-1, "magma_block"), (-1, "oak_fence"),
+                                 (-1, "slime_block"), (0, "powder_snow"), (0, "light_weighted_pressure_plate"), (-1, "soul_sand"), (-1, "honey_block"), (0, "boat")]):
+        x, y = 92 + (n % 5) * 7, 36 + (n // 5) * 10
+        lines.append(f'execute if score t bench matches 1 run summon item {x}.5 -59.9 {y}.5 {{Item:{{id:"minecraft:stick",count:1}},Age:5955,PickupDelay:32767}}')
+        if b == "boat":
+            lines += [f"execute if score t bench matches 20 run summon oak_boat {x}.5 -60 {y}.5", "execute if score t bench matches 44 run kill @e[type=oak_boat]"]
+        else:
+            lines += [f"execute if score t bench matches {20+n%4} run setblock {x} {-60+dy} {y} {b}",
+                      f"execute if score t bench matches 44 run fill {x-3} -60 {y-4} {x+3} -59 {y+4} air", f"execute if score t bench matches 44 run setblock {x} -61 {y} grass_block"]
     func("t", lines); tick("t"); setup.append("scoreboard objectives add bench dummy")
     load += [f"summon {MOBS[k%6]} {4+(k%20)*6} -60 {100+(k//20)*4} {NBT}" for k in range(100)]
 elif S == "decor":

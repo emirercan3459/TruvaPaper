@@ -21,7 +21,8 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 | Duran mob çarpışma kısa yolu | commit 6a422aa | Düz zeminde tick ~%5, CPU %2-5, çöp ~%25-50 az. Arazide 1.644.260 kontrol, 0 fark; orada mob tick'lerinin ~%20'sinde devreye girdi |
 
 | Yalnızca havaya dokunan entity'de blok aramasını atla (`insideAir`), boş etki listesini gezme (`skipEmptyEffects`), itişmede kendini bir kez kontrol et (`pushSelfOnce`), kutuyu kopyalama (`reuseBox`) | commit 3b36884 | Hepsi birlikte: box %16-20, farm %7-10, mob %5-6, çok dünya %3-7 daha kısa tick. Altı senaryoda 0 fark |
-| Duran zırh askısı uykusu (`restingArmorStand`) | bu commit | 1513 askı + 1000 çerçevede tick %46 ve %55, CPU %41 ve %46 az. 1.753.952 kontrol, 0 fark; 14 askı sürekli rahatsız ediliyor (zemin, su, piston, yerçekimi, ateş, vagon...) |
+| Duran zırh askısı uykusu (`restingArmorStand`) | commit 7951cd1 | 1513 askı + 1000 çerçevede tick %46 ve %55, CPU %41 ve %46 az. 1.753.952 kontrol, 0 fark; 14 askı sürekli rahatsız ediliyor (zemin, su, piston, yerçekimi, ateş, vagon...) |
+| Yerde duran eşyada boş aramaları atla (`restingItem`) | bu commit | box'ta tick %11 ve %15, CPU %6 ve %15 az; skyblock'ta ~%2. box'ta 3.289.282 kontrol, 0 fark; 14 eşyanın çevresi sürekli değişiyor (su, lav, çit, tekne...) |
 
 Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
 
@@ -33,8 +34,8 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 Test oyuncusuz: eşya çerçevesi ve askıların oyuncuya paket maliyeti henüz ölçülmedi, bot senaryosu gerekiyor.
 
 ## Sırada
-1. Hopper ve düşen eşya (box/skyblock profili)
-2. Bot oyuncular (paket/tracker yükü), olay dinleyen eklentiyle hopper testi
+1. Bot oyuncular (paket/tracker yükü): `BOTS=n bench/bench.sh`
+2. Hopper, olay dinleyen eklentiyle hopper testi
 3. Ortak iş havuzu + ayar dosyası, sonra paralel mob AI
 4. Bağımsız dünya TPS prototipi
 
