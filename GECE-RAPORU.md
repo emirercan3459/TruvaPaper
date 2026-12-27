@@ -50,6 +50,7 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 - **İzleyici listesini her pakette kopyalamama:** mob tick %1-2 fazla.
 - **Yanma işaretini boşuna yazmama** (`skipFireFlag`): profilde box'ın %7,5'i görünüyordu ama tick yalnızca %0,1 ve %0,3 az.
 - **Yol noktası konumunu yeniden üretmeme** (`pathNoCopy`) ve **canı doğrudan okuma** (`directHealth`): altı senaryoda fark yok, ama mob ve farm'da tick -%2,2 ile +%1,8 arası. JFR çöpün %32'sini yol noktalarında gösteriyordu, gerçek çöp yalnızca ~%0,5 azaldı.
+- **Tam blok kutularını tabloda saklama** (`blockBoxes`): yedi senaryoda 17,7 milyon kontrolde fark yok. Çöp farm'da %9-10, mob'da %4-5 az, ama farm tick +%3,5 ve +%1,3. Kısa ömürlü küçük nesneler G1'de ucuz; tek başına çöp azaltmak tick'i kısaltmıyor.
 - **Leaf'in paralel tracker'ı** (`async-entity-tracker`): bizim tek thread'li tracker'a göre tick kısalmadı, CPU mob %66, box %99 fazla. Tek geçerli tur var: ilk turda ayar dosyası henüz yoktu ve seçenek açılmamıştı. Kapalı kalıyor.
 
 **Ölçüm aracı düzeltmesi (27 Aralık):** `bench.sh` çöpü yalnızca iki GC duraklaması arasında sayıyordu, az duraklamalı koşularda gerçek çöpü değil genç bellek alanının boyutunu veriyordu. Artık koşunun başındaki ve sonundaki bellek de hesaba katılıyor. Aynı ayarla iki koşu %1'den az farklı. Eski çöp rakamları yeniden ölçüldü.
