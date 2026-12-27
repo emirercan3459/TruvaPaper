@@ -19,17 +19,17 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 ## Yamalar
 | Yama | Durum | Sonuç |
 |---|---|---|
-| Duran mob çarpışma kısa yolu | commit 6a422aa | Düz zeminde tick ~%5, CPU %2-5, çöp ~%25-50 az. Arazide 1.644.260 kontrol, 0 fark; orada mob tick'lerinin ~%20'sinde devreye girdi |
+| Duran mob çarpışma kısa yolu | commit 6a422aa | Düz zeminde tick ~%5, CPU %2-5, çöp %38 az (düzeltilmiş araçla, tek tur). Arazide 1.644.260 kontrol, 0 fark; orada mob tick'lerinin ~%20'sinde devreye girdi |
 
 | Yalnızca havaya dokunan entity'de blok aramasını atla (`insideAir`), boş etki listesini gezme (`skipEmptyEffects`), itişmede kendini bir kez kontrol et (`pushSelfOnce`), kutuyu kopyalama (`reuseBox`) | commit 3b36884 | Hepsi birlikte: box %16-20, farm %7-10, mob %5-6, çok dünya %3-7 daha kısa tick. Altı senaryoda 0 fark |
 | Duran zırh askısı uykusu (`restingArmorStand`) | commit 7951cd1 | 1513 askı + 1000 çerçevede tick %46 ve %55, CPU %41 ve %46 az. 1.753.952 kontrol, 0 fark; 14 askı sürekli rahatsız ediliyor (zemin, su, piston, yerçekimi, ateş, vagon...) |
 | Yerde duran eşyada boş aramaları atla (`restingItem`) | commit b4a3da4 | box'ta tick %11 ve %15, CPU %6 ve %15 az; skyblock'ta ~%2. box'ta 3.289.282 kontrol, 0 fark; 14 eşyanın çevresi sürekli değişiyor (su, lav, çit, tekne...) |
 | Görüş sınırına uzaklığı hatırla, sonuç değişemeyecekse oyuncu-entity kontrolünü atla (`trackerSkip`) | commit 5c7081d | 50 botla tick: decor %39 ve %40, box %24 ve %26, mob %13 ve %16 az. Görünürlük eklentiyle sürekli bozulurken ~8,8 milyon kontrol, 0 fark. Leaf'in async tracker'ı açıksa kullanılmaz |
 | Entity uyandırmada her entity'yi bir kez gez (`fastActivation`) | commit ea1d876 | 50 botla tick: decor %39 ve %41, mob %14 ve %14 az. ~18 milyon karşılaştırma, 0 fark (6,7 milyonu gerçekçi mesafelerle). Leaf'in `optimize-entity-activation` seçeneğiyle aynı hızda, ama sonuç orijinalle aynı; o seçenek açıksa Leaf'inki çalışır |
-| Flush bekleyen paketleri oyuncu başına tek tamponda topla (`coalesceFrames`) | commit d570eec | 50 botla toplam CPU: mob %36 ve %36, box %26 ve %13 az; çöp mobda %57, boxta %33 az; tick %2-8 az. 54 milyon paket, bayt ve sıra farkı 0. Sıkıştırma açıkken de doğrulandı, şifreleme denenmedi |
+| Flush bekleyen paketleri oyuncu başına tek tamponda topla (`coalesceFrames`) | commit d570eec | 50 botla toplam CPU: mob %36 ve %36, box %26 ve %13 az; çöp mobda %63, boxta %38 az (düzeltilmiş araçla, tek tur); tick %2-8 az. 54 milyon paket, bayt ve sıra farkı 0. Sıkıştırma açıkken de doğrulandı, şifreleme denenmedi |
 | PacketEvents kuruluyken de paketleri topla (`coalesceFrames` içinde) | `bench/packets.sh` | Eklenti her pakete ayrı "yazıldı" bildirimi eklediği için toplama devre dışı kalıyordu, artık bildirimler toplu yazmaya bağlanıyor. PacketEvents ile CPU: mob -%19,9 ve -%23,4, box -%14,9 ve -%15,8; tick -%3,0 ile -%5,3. Eklentisiz box değişmedi (tick +%0,9 ve +%0,5). Eklentinin gördüğü ve botlara ulaşan paket sayısı aynı |
 | Birçok oyuncuya giden paketi bir kez kodla (`encodeOnce`) | `EncodeOnce.java`, `ReusablePacket.java` | Hareket, hız, konum eşitleme, kafa yönü, silme, blok ve animasyon paketleri. İlk kodlamanın baytları diğer oyunculara kopyalanır; araya giren eklenti yoksa ara adımlar da atlanır. 50 botla toplam CPU: mob **-%54,4 ve -%54,0**, box -%19,9 ve -%34,3; sıkıştırma açıkken mob -%61,4, box -%26,3 (tek tur). Tick değişmez (-%3,5 ile +%2,3), kazanç ağ thread'lerinde. 47 milyon paket yeniden kodlanıp karşılaştırıldı, fark 0. PacketEvents ile uyumlu ama kazancı az (ilk sürüm, tek tur: CPU -%2,4). Üç paket sınıfı artık `record` değil: onları record olarak okuyan bir eklenti bozulabilir |
-| Eklentinin istediği sandık/hopper kopyasını NBT'ye yazıp okumadan doğrudan al (`directSnapshot`) | `Flags.java`, `RandomizableContainerBlockEntity.truvapaper$copy` | `InventoryMoveItemEvent` içinde `getHolder()` çağıran eklentiyle skyblock tick **-%30,9 ve -%26,9**, CPU -%23. Eklentisiz sunucuda etkisi yok. 246 bin kopya NBT ile birebir aynı; bağımsızlık testinde (`-Dbench.snapshot=true`) 22.680 kontrol, 0 hata. Kilitli, ganimet tablolu veya özel bileşenli bloklar eski yoldan gider |
+| Eklentinin istediği sandık/hopper kopyasını NBT'ye yazıp okumadan doğrudan al (`directSnapshot`) | `Flags.java`, `RandomizableContainerBlockEntity.truvapaper$copy` | `InventoryMoveItemEvent` içinde `getHolder()` çağıran eklentiyle skyblock tick **-%30,9 ve -%26,9**, CPU -%23. Eklentisiz sunucuda etkisi yok. 246 bin kopya NBT ile birebir aynı; bağımsızlık testinde (`-Dbench.snapshot=true`) 22.680 kontrol, 0 hata. Kilitli, ganimet tablolu veya özel bileşenli bloklar eski yoldan gider. Çöp %50 az (tek tur) |
 | Bir varlığın o tick'teki paketlerini her izleyiciye tek grup olarak ver (`groupPackets`) | `PacketGroup.java`, `TrackerBatch.java` | 50 botla tick: farm **-%10,5 ve -%7,5**, mob -%5,5 ve -%8,4, box -%13,1 ve -%20,1; CPU farm -%25,7 ve -%21,4, mob -%12 ve -%10, box +%0,2 ve -%7,2. Box'ın kapalı koşuları önceki ölçümlerden yavaştı (11 ms, önce 8,4 ms), oradaki kazanç abartılı olabilir. 52 milyon paketin sırası aynı. PacketEvents kuruluyken kazanç yok (farm, tek tur: tick +%2,6, CPU -%3,6) |
 | Ağ thread'ini her pakette uyandırma (`lazyPackets`) | commit d570eec | Küçük kazanç: tick box %3 ve %5, mob %1 ve %2 az; CPU aynı. Doğrulama modu yok. **ViaVersion, ProtocolLib ve PacketEvents ile henüz denenmedi**, sorun çıkarsa önce bu ikisini kapat |
 | Oyuncu konum çubuğunda bağlantı listesini kopyalama (`waypointLookup`) | commit 75291e1 | 50 botla mob tick %3,5 ve %4,2, CPU %2 ve %4 az. **Box'ta kazanç yok** (tick +%0,5 ve +%1,4, CPU +%4 ve +%5,5; nedeni bilinmiyor, tekrar bakılacak). 12,9 milyon karşılaştırma, 0 fark |
@@ -48,7 +48,11 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 ### Denendi, geri alındı (27 Aralık)
 - **Sıkıştırılmış kutu listesi** (`packedBoxes`): 113 milyon elemede yanlış yok, ama mob tick yalnızca %0,6 ve %2,3 az, box ve farm %1-3 fazla.
 - **İzleyici listesini her pakette kopyalamama:** mob tick %1-2 fazla.
+- **Yanma işaretini boşuna yazmama** (`skipFireFlag`): profilde box'ın %7,5'i görünüyordu ama tick yalnızca %0,1 ve %0,3 az.
+- **Yol noktası konumunu yeniden üretmeme** (`pathNoCopy`) ve **canı doğrudan okuma** (`directHealth`): altı senaryoda fark yok, ama mob ve farm'da tick -%2,2 ile +%1,8 arası. JFR çöpün %32'sini yol noktalarında gösteriyordu, gerçek çöp yalnızca ~%0,5 azaldı.
 - **Leaf'in paralel tracker'ı** (`async-entity-tracker`): bizim tek thread'li tracker'a göre tick kısalmadı, CPU mob %66, box %99 fazla. Tek geçerli tur var: ilk turda ayar dosyası henüz yoktu ve seçenek açılmamıştı. Kapalı kalıyor.
+
+**Ölçüm aracı düzeltmesi (27 Aralık):** `bench.sh` çöpü yalnızca iki GC duraklaması arasında sayıyordu, az duraklamalı koşularda gerçek çöpü değil genç bellek alanının boyutunu veriyordu. Artık koşunun başındaki ve sonundaki bellek de hesaba katılıyor. Aynı ayarla iki koşu %1'den az farklı. Eski çöp rakamları yeniden ölçüldü.
 
 ## Sırada
 1. Dünya prototipi: gerçek eklentilerle deneme, saatler süren koşu, kapalıyken hız ölçümü (5. adım)
@@ -118,6 +122,8 @@ Eskiden eklenti geciken dünyaya dokununca o tick'in bitmesini bekliyordu. Artı
 | Ödünç vermeden (`tampon` kontrolü) | 6,1 TPS | 14,8 TPS | 141 ms |
 | Ödünç vererek | 5,0 TPS | **20,0 TPS** | 16 ms |
 
+- Özellik kapalıyken önceki sürüme göre: mob tick +%3,4 ve +%1,1, 15 dünya +%1,4 ve -%9,3; CPU -%6,9 ile +%4,4 arası. Aynı jar da bu kadar oynuyor, ama mob'da iki tur da hafif artıda, küçük bir yük olmadığı kanıtlanmadı.
+- PacketEvents ve ViaVersion yüklüyken `gezgin` ve `mesaj` testleri hatasız.
 - Yapay gecikme artık 1 ms'lik parçalardan oluşuyor (çok sayıda varlık gibi). Tek bir varlık veya eklenti olayı 150 ms sürerse beklemek yine gerekir.
 - 65 saniyelik `gezgin` koşusu: 61 ışınlama, 16 doğma, 9.703 chunk olayı, çalışırken 11 dünya açılıp silindi. Eşya 960/960, 143.489 denetimde 0 ihlal, diğer dünyalar 19,9 TPS.
 - `bench/gate.sh` 72,6 milyon olayla yine temiz.
