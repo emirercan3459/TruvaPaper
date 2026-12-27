@@ -1,0 +1,4 @@
+name: TruvaBench
+version: '1'
+main: bench.TruvaBench
+api-version: '26.3'

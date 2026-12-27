@@ -1,0 +1,150 @@
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -1106,7 +_,28 @@
+         this.iteratingTrackerEntities = false;
+     }
+ 
++    // TruvaPaper start - skip tracker checks that cannot change anything
++    public long truvapaper$trackerEpoch;
++    /** Grows every tick by the distance of the player that moved the most. */
++    private double truvapaper$travel;
++
++    private void truvapaper$updateTravel() {
++        double max = 0.0;
++        for (final ServerPlayer player : this.level.players()) {
++            final Vec3 position = player.position();
++            // A player that was not here before is added to the lists of the chunks around, that alone triggers a check
++            if (player.truvapaper$trackerLevel == this.level && player.truvapaper$trackerPosition != position) {
++                max = Math.max(max, position.distanceToSqr(player.truvapaper$trackerPosition));
++            }
++            player.truvapaper$trackerPosition = position;
++            player.truvapaper$trackerLevel = this.level;
++        }
++        this.truvapaper$travel += Math.sqrt(max);
++    }
++    // TruvaPaper end - skip tracker checks that cannot change anything
++
+     private void newTrackerTick() {
++        if (net.truva.truvapaper.entity.TrackerSkip.ENABLED) this.truvapaper$updateTravel(); // TruvaPaper
+         this.iteratingTrackerEntities = true;
+         try {
+             final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
+@@ -1289,6 +_,7 @@
+             @Override
+             public boolean add(final ServerPlayerConnection serverPlayerConnection) {
+                 if (super.add(serverPlayerConnection)) {
++                    TrackedEntity.this.truvapaper$changed = true; // TruvaPaper
+                     // for plugin compatibility
+                     TrackedEntity.this.seenByUpdated = true;
+                     return true;
+@@ -1300,6 +_,7 @@
+             @Override
+             public boolean remove(final Object k) {
+                 if (super.remove(k)) {
++                    TrackedEntity.this.truvapaper$changed = true; // TruvaPaper
+                     // for plugin compatibility
+                     TrackedEntity.this.seenByUpdated = true;
+                     return true;
+@@ -1311,6 +_,7 @@
+             @Override
+             public void clear() {
+                 TrackedEntity.this.seenByUpdated = true;
++                TrackedEntity.this.truvapaper$changed = true; // TruvaPaper
+                 super.clear();
+             }
+         }
+@@ -1332,6 +_,57 @@
+         }
+         // Leaf end - Multithreaded tracker
+ 
++        // TruvaPaper start - skip tracker checks that cannot change anything
++        private boolean truvapaper$changed = true;
++        private boolean truvapaper$checked;
++        private long truvapaper$sentCount;
++        private long truvapaper$epoch;
++        private double truvapaper$travelLimit;
++        private Vec3 truvapaper$position = Vec3.ZERO;
++
++        private boolean truvapaper$isSettled(final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk chunk) {
++            if (!this.truvapaper$checked || this.truvapaper$changed || chunk != this.lastTrackedChunk || chunk.getUpdateCount() != this.lastChunkUpdate
++                || chunk.truvapaper$sentCount != this.truvapaper$sentCount || ChunkMap.this.truvapaper$trackerEpoch != this.truvapaper$epoch
++                || !this.entity.getPassengers().isEmpty() || (this.entity.tickCount + this.entity.getId()) % net.truva.truvapaper.entity.TrackerSkip.FULL_CHECK_INTERVAL == 0) {
++                return false;
++            }
++            final Vec3 position = this.entity.position();
++            final double moved = position == this.truvapaper$position ? 0.0 : Math.sqrt(position.distanceToSqr(this.truvapaper$position));
++            return ChunkMap.this.truvapaper$travel + moved < this.truvapaper$travelLimit;
++        }
++
++        /** Remembers how far the closest player is from entering or leaving the tracking range. */
++        private void truvapaper$settle(final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk chunk, final ServerPlayer[] players, final int length) {
++            this.truvapaper$checked = false;
++            if (!this.entity.getPassengers().isEmpty() || net.truva.truvapaper.entity.TrackerSkip.hasCustomVisibility(this.entity)) {
++                return;
++            }
++            final Vec3 position = this.entity.position();
++            final int range = this.getEffectiveRange();
++            final double rangeY = level.paperConfig().entities.trackingRangeY.enabled ? level.paperConfig().entities.trackingRangeY.get(this.entity, -1) : -1.0;
++            double slack = Double.MAX_VALUE;
++            for (int i = 0; i < length; ++i) {
++                final ServerPlayer player = players[i];
++                final Vec3 playerPosition = player.position();
++                if (playerPosition != player.truvapaper$trackerPosition) {
++                    return; // moved during this tracker tick
++                }
++                final double dx = playerPosition.x - position.x;
++                final double dz = playerPosition.z - position.z;
++                final double visibleRange = Math.min(range, ChunkMap.this.getPlayerViewDistance(player) * 16);
++                slack = Math.min(slack, Math.abs(Math.sqrt(dx * dx + dz * dz) - visibleRange));
++                if (rangeY != -1.0) {
++                    slack = Math.min(slack, Math.abs(Math.abs(playerPosition.y - position.y) - rangeY));
++                }
++            }
++            this.truvapaper$position = position;
++            this.truvapaper$travelLimit = ChunkMap.this.truvapaper$travel + slack - net.truva.truvapaper.entity.TrackerSkip.MARGIN;
++            this.truvapaper$sentCount = chunk.truvapaper$sentCount;
++            this.truvapaper$epoch = ChunkMap.this.truvapaper$trackerEpoch;
++            this.truvapaper$checked = true;
++        }
++        // TruvaPaper end - skip tracker checks that cannot change anything
++
+         // Paper start - optimise entity tracker
+         private long lastChunkUpdate = -1L;
+         private ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk lastTrackedChunk;
+@@ -1352,6 +_,13 @@
+                 return;
+             }
+ 
++            // TruvaPaper start - skip tracker checks that cannot change anything
++            final boolean settled = net.truva.truvapaper.entity.TrackerSkip.ENABLED && this.truvapaper$isSettled(chunk);
++            if (settled && net.truva.truvapaper.entity.TrackerSkip.VERIFY == null) {
++                return;
++            }
++            this.truvapaper$changed = false;
++            // TruvaPaper end - skip tracker checks that cannot change anything
+             final long lastChunkUpdate = this.lastChunkUpdate;
+             final long currChunkUpdate = chunk.getUpdateCount();
+             final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk lastTrackedChunk = this.lastTrackedChunk;
+@@ -1382,6 +_,14 @@
+                 if (removed) this.seenByUpdated();
+                 // Leaf end - Multithreaded tracker
+             }
++            // TruvaPaper start - skip tracker checks that cannot change anything
++            if (settled) {
++                net.truva.truvapaper.entity.TrackerSkip.VERIFY.check(!this.truvapaper$changed, this.entity);
++            }
++            if (net.truva.truvapaper.entity.TrackerSkip.ENABLED) {
++                this.truvapaper$settle(chunk, playersRaw, playersLength);
++            }
++            // TruvaPaper end - skip tracker checks that cannot change anything
+         }
+ 
+         @Override
+@@ -1486,6 +_,7 @@
+         }
+ 
+         public void updatePlayer(final ServerPlayer player) {
++            this.truvapaper$changed = true; // TruvaPaper - called when a plugin shows the entity
+             org.spigotmc.AsyncCatcher.catchOp("player tracker update"); // Spigot
+             if (player != this.entity) {
+                 // Paper start - remove allocation of Vec3 here

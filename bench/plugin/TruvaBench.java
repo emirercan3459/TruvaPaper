@@ -1,0 +1,52 @@
+package bench;
+
+import java.util.List;
+import java.util.Random;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/** Test eklentisi. -Dbench.visibility=true: gorunurlugu her yoldan degistirir. -Dbench.hopper=true: hopper olayini dinler. */
+public final class TruvaBench extends JavaPlugin implements Listener {
+    private final Random random = new Random(42);
+    private long moves;
+
+    @Override
+    public void onEnable() {
+        if (Boolean.getBoolean("bench.hopper")) Bukkit.getPluginManager().registerEvents(this, this);
+        if (Boolean.getBoolean("bench.visibility")) Bukkit.getScheduler().runTaskTimer(this, this::change, 1, 1);
+    }
+
+    @EventHandler
+    public void onMove(final InventoryMoveItemEvent event) {
+        if (event.getItem().getAmount() > 0 && event.getSource().getHolder() != null) this.moves++;
+    }
+
+    private void change() {
+        final List<Player> players = List.copyOf(Bukkit.getOnlinePlayers());
+        if (players.isEmpty()) return;
+        final Player player = players.get(this.random.nextInt(players.size()));
+        final List<Entity> entities = player.getWorld().getEntities();
+        final Entity entity = entities.get(this.random.nextInt(entities.size()));
+        switch (this.random.nextInt(10)) {
+            case 0, 1 -> player.hideEntity(this, entity);
+            case 2, 3 -> { if (this.random.nextBoolean()) player.showEntity(this, entity); else entities.forEach(e -> player.showEntity(this, e)); }
+            case 4 -> { if (!(entity instanceof Player)) entity.setVisibleByDefault(!entity.isVisibleByDefault()); }
+            case 5 -> { if (this.random.nextInt(10) == 0) player.setSendViewDistance(2 + this.random.nextInt(5)); }
+            case 6 -> { if (this.random.nextInt(5) == 0) player.teleport(new Location(player.getWorld(), this.random.nextInt(260) - 60, -60, this.random.nextInt(260) - 60)); }
+            case 7 -> { if (this.random.nextInt(5) == 0) player.setGameMode(this.random.nextBoolean() ? GameMode.SPECTATOR : GameMode.CREATIVE); }
+            case 8 -> { if (!(entity instanceof Player)) entity.teleport(entity.getLocation().add(this.random.nextInt(9) - 4, 0, this.random.nextInt(9) - 4)); }
+            default -> {
+                final Entity other = entities.get(this.random.nextInt(entities.size()));
+                if (!entity.getPassengers().isEmpty()) entity.eject();
+                else if (other != entity && !(other instanceof Player) && !(entity instanceof Player)) entity.addPassenger(other);
+            }
+        }
+    }
+}

@@ -1,0 +1,37 @@
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
+@@ -432,8 +_,18 @@
+             this.delayedTicketOps.addLast(op);
+         }
+ 
++        // TruvaPaper start - skip tracker checks that cannot change anything
++        private void truvapaper$sentChanged(final int chunkX, final int chunkZ) {
++            final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk nearby = ((ChunkSystemServerLevel)this.world).moonrise$getNearbyPlayers().getChunk(chunkX, chunkZ);
++            if (nearby != null) {
++                ++nearby.truvapaper$sentCount;
++            }
++        }
++        // TruvaPaper end - skip tracker checks that cannot change anything
++
+         private void sendChunk(final int chunkX, final int chunkZ) {
+             if (this.sentChunks.add(CoordinateUtils.getChunkKey(chunkX, chunkZ))) {
++                this.truvapaper$sentChanged(chunkX, chunkZ); // TruvaPaper
+                 ((ChunkSystemChunkHolder)((ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager
+                         .getChunkHolder(chunkX, chunkZ).vanillaChunkHolder).moonrise$addReceivedChunk(this.player);
+ 
+@@ -462,6 +_,7 @@
+         }
+ 
+         private void sendUnloadChunkRaw(final int chunkX, final int chunkZ) {
++            this.truvapaper$sentChanged(chunkX, chunkZ); // TruvaPaper
+             PlatformHooks.get().onChunkUnWatch(this.world, new ChunkPos(chunkX, chunkZ), this.player);
+             // Note: Check PlayerChunkSender#dropChunk for other logic
+             // Note: drop isAlive() check so that chunks properly unload client-side when the player dies
+@@ -997,6 +_,7 @@
+             this.lastChunkX = currentChunkX;
+             this.lastChunkZ = currentChunkZ;
+             this.lastSendDistance = sendViewDistance;
++            ++this.world.getChunkSource().chunkMap.truvapaper$trackerEpoch; // TruvaPaper - skip tracker checks that cannot change anything
+             this.lastLoadDistance = loadViewDistance;
+             this.lastTickDistance = tickViewDistance;
+             this.canGenerateChunks = canGenerateChunks;

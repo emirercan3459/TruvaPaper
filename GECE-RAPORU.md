@@ -11,6 +11,7 @@
 - `S=<senaryo> [JFR=1] bench/bench.sh <etiket> <jar> [JVM ayarları]`: tek koşu (mob, terrain, farm, skyblock, box, worlds, decor)
 - `bench/verify.sh <jar> [senaryolar]`: bütün doğrulama modları; fark veya sıfır kontrol başarısızlıktır
 - `bench/ab.sh "senaryolar" A.jar B.jar`: art arda çiftler. `bench/prof.py rec.jfr`: profil özeti. `bench/build.sh <ad>`: derleme
+- `BOTS=50`: gerçek bağlantılı oyuncular (`bench/Bots.java`). `PLUGIN=1`: test eklentisi (`bench/plugin`)
 - Koşular sırayla yapılır, aynı anda değil. Önce ölç, sonra commit et.
 
 Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapalı çiftlerini art arda karşılaştır.
@@ -22,7 +23,8 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 
 | Yalnızca havaya dokunan entity'de blok aramasını atla (`insideAir`), boş etki listesini gezme (`skipEmptyEffects`), itişmede kendini bir kez kontrol et (`pushSelfOnce`), kutuyu kopyalama (`reuseBox`) | commit 3b36884 | Hepsi birlikte: box %16-20, farm %7-10, mob %5-6, çok dünya %3-7 daha kısa tick. Altı senaryoda 0 fark |
 | Duran zırh askısı uykusu (`restingArmorStand`) | commit 7951cd1 | 1513 askı + 1000 çerçevede tick %46 ve %55, CPU %41 ve %46 az. 1.753.952 kontrol, 0 fark; 14 askı sürekli rahatsız ediliyor (zemin, su, piston, yerçekimi, ateş, vagon...) |
-| Yerde duran eşyada boş aramaları atla (`restingItem`) | bu commit | box'ta tick %11 ve %15, CPU %6 ve %15 az; skyblock'ta ~%2. box'ta 3.289.282 kontrol, 0 fark; 14 eşyanın çevresi sürekli değişiyor (su, lav, çit, tekne...) |
+| Yerde duran eşyada boş aramaları atla (`restingItem`) | commit b4a3da4 | box'ta tick %11 ve %15, CPU %6 ve %15 az; skyblock'ta ~%2. box'ta 3.289.282 kontrol, 0 fark; 14 eşyanın çevresi sürekli değişiyor (su, lav, çit, tekne...) |
+| Görüş sınırına uzaklığı hatırla, sonuç değişemeyecekse oyuncu-entity kontrolünü atla (`trackerSkip`) | bu commit | 50 botla tick: decor %39 ve %40, box %24 ve %26, mob %13 ve %16 az. Görünürlük eklentiyle sürekli bozulurken ~8,8 milyon kontrol, 0 fark. Leaf'in async tracker'ı açıksa kullanılmaz |
 
 Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
 
@@ -31,10 +33,10 @@ Geri alınanlar (ölçülebilir kazanç yok):
 - `insideAir`'i çimen gibi etkisiz bloklara genişletme: arazide -%2,4 / +%1,6. Yanlışlıkla ölçümden önce 3b36884'e girdi, sonraki commit'te çıkarıldı
 
 Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım blok, çim) ve blok kenarına basıp merkezi boşta kalan askılar uyumaz.
-Test oyuncusuz: eşya çerçevesi ve askıların oyuncuya paket maliyeti henüz ölçülmedi, bot senaryosu gerekiyor.
+50 botlu ilk decor profili: tick'in %44'ü tracker, %30'u entity uyandırma (activation range). Yani çerçeve ve askı asıl oyuncu varken pahalı.
 
 ## Sırada
-1. Bot oyuncular (paket/tracker yükü): `BOTS=n bench/bench.sh`
+1. Entity uyandırma (`fastActivation`), sonra paket gönderimi: 50 botlu mob testinde ana thread 32 ms iken toplam CPU 117 ms/tick
 2. Hopper, olay dinleyen eklentiyle hopper testi
 3. Ortak iş havuzu + ayar dosyası, sonra paralel mob AI
 4. Bağımsız dünya TPS prototipi

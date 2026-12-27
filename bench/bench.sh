@@ -7,7 +7,8 @@
 #   skyblock 2048 surekli esya tasiyan hopper + 4096 bugday + 300 hayvan
 #   box      maden: surekli dolan/bosalan bloklar + surekli dusen esyalar
 #   worlds   12 ayri dunya, her birinde 150 mob (lobi/minigame)
-# BOTS=n: gercek ag baglantisiyla n bot oyuncu girer ve yurur (bench/bots.py)
+# BOTS=n: gercek ag baglantisiyla n bot oyuncu girer ve yurur (bench/Bots.java)
+# PLUGIN=1 test eklentisini yukler (bench/plugin). LEAFCFG=<sed ifadesi> leaf-global.yml dosyasini degistirir
 # JFR=1 profil alir. WARM/TICKS tick sayisi. Moblar olmez, dogmaz: yuk sabit kalir. Yalnizca 127.0.0.1 dinler.
 set -u
 export LC_ALL=C
@@ -41,6 +42,8 @@ P
 printf "settings:\n  connection-throttle: -1\n" > bukkit.yml
 cp "$ROOT/bench/spigot.yml" spigot.yml
 [ "$S" = terrain ] && sed -i '/^level-type/d;/^generator-settings/d' server.properties
+mkdir -p plugins; rm -f plugins/TruvaBench.jar; [ -n "${PLUGIN:-}" ] && { "$ROOT/bench/plugin/build.sh" "$D/plugins/TruvaBench.jar" || exit 1; }
+if [ -n "${LEAFCFG:-}" ]; then sed -i "$LEAFCFG" config/leaf-global.yml; fi
 python3 -I "$ROOT/bench/scenario.py" "$S" "$D"
 mkfifo in
 "$JAVA" -Duser.language=en -Duser.country=US -Xms3G -Xmx3G -XX:+UseG1GC --add-modules=jdk.incubator.vector -Dcom.mojang.eula.agree=true \
@@ -53,15 +56,15 @@ waitfor 'Done (' 1 240 || { echo "acilmadi"; tail -20 out.log; exit 1; }
 sleep 3
 cat load.txt >&3
 if [ -n "${BOTS:-}" ]; then
-  python3 -I "$ROOT/bench/bots.py" "$BOTS" > bots.log 2>&1 & BP=$!
+  "$JAVA" -Xmx512M -XX:+UseSerialGC "$ROOT/bench/Bots.java" "$BOTS" > bots.log 2>&1 & BP=$!
   waitfor 'joined the game' "$BOTS" 120 || { echo "botlar giremedi"; tail -5 bots.log; kill $BP; exit 1; }
   for b in $(seq 0 $((BOTS-1))); do echo "tp Bot$b $((8+b%10*11)) -60 $((8+b/10*16))"; done >&3; sleep 3
 fi
 cpu() { awk '{print $14+$15}' /proc/$PID/stat; }
-echo "tick sprint $WARM" >&3; waitfor 'Sprint completed' 1 160 || { echo "isinma bitmedi"; exit 1; }
+echo "tick sprint $WARM" >&3; waitfor 'Sprint completed' 1 500 || { echo "isinma bitmedi"; exit 1; }
 [ -n "${JFR:-}" ] && "$(dirname "$JAVA")/jcmd" $PID JFR.start name=b settings=profile filename="$D/rec.jfr" >/dev/null
 C0=$(cpu); G0=$(wc -l < gc.log)
-echo "tick sprint $TICKS" >&3; waitfor 'Sprint completed' 2 160 || { echo "olcum bitmedi"; exit 1; }
+echo "tick sprint $TICKS" >&3; waitfor 'Sprint completed' 2 500 || { echo "olcum bitmedi"; exit 1; }
 C1=$(cpu); G1=$(wc -l < gc.log)
 [ -n "${BOTS:-}" ] && { kill -0 $BP 2>/dev/null || echo "botlar olcum bitmeden dustu"; }
 cat check.txt >&3; sleep 1; echo stop >&3; exec 3>&-; wait $PID; trap - EXIT
