@@ -21,3 +21,15 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 2. Bölüm başına sıkıştırılmış kutu listesi (`ChunkEntitySlices.EntityCollectionBySection.forEachEntity`), doğrulama moduyla
 3. Ortak iş havuzu + ayar dosyası, sonra paralel mob AI
 4. Bağımsız dünya TPS prototipi
+
+## Hedef mimari: çeviri katmanı (kullanıcının kararı)
+Ana thread oyunu işleten yer olmaktan çıkar, Bukkit eklentileri ile dünya thread'leri arasında çeviri katmanı olur.
+- Her dünyanın sahibi kendi thread'idir ve kendi TPS'inde döner.
+- Okuma (`getBlock`, `getHealth`...): eklenti cevabı hemen bekler. Güvenliyse doğrudan/kopyadan okunur, değilse dünya güvenli noktada kısa süre durdurulur.
+- Sonuç döndürmeyen yazma (ses, parçacık, mesaj...): kuyruğa alınıp dünyaya toplu iletilebilir. Aynı eklenti yazdığını hemen okursa yeni değeri görmeli.
+- Sonuç döndüren/sırası önemli yazma (envanter, para, `setType`): kuyruklanmaz, dünya sahipliği alınarak hemen yapılır.
+- Event'ler: iptal edilebildiği için dünya thread'i cevabı bekler. Eklenti kodu tek kilitle sıraya girer; dinleyicisi olmayan event katmana hiç uğramaz.
+- Kilitlenme riski: dünya eklenti kilidini, eklenti dünyayı beklerse ikisi de donar. Prototipin ilk testi bu olmalı.
+- NMS kullanan eklentiler katmanı atlar; onlar için dünya bazında kapatma ayarı şart.
+
+Prototip sırası: 2 dünya + test eklentisi -> kilitlenme testi -> bağımsız TPS ölçümü -> envanter/dupe testi.
