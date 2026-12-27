@@ -9,6 +9,7 @@
 #   worlds   12 ayri dunya, her birinde 150 mob (lobi/minigame)
 # BOTS=n: gercek ag baglantisiyla n bot oyuncu girer ve yurur (bench/Bots.java)
 # PLUGIN=1 test eklentisini yukler (bench/plugin). LEAFCFG=<sed ifadesi> leaf-global.yml dosyasini degistirir
+# ADD="a.jar b.jar": baska eklentileri de yukler. COMPRESS=256: ag sikistirmasi
 # RANGES=n: entity uyandirma mesafesi (varsayilan 0 = hep uyanik). PORT: ayni anda birden cok dogrulama icin
 # JFR=1 profil alir. WARM/TICKS tick sayisi. Moblar olmez, dogmaz: yuk sabit kalir. Yalnizca 127.0.0.1 dinler.
 set -u
@@ -37,14 +38,14 @@ simulation-distance=6
 difficulty=normal
 max-players=500
 white-list=false
-network-compression-threshold=-1
+network-compression-threshold=${COMPRESS:--1}
 gamemode=creative
 P
 printf "settings:\n  connection-throttle: -1\n" > bukkit.yml
 cp "$ROOT/bench/spigot.yml" spigot.yml
 [ -n "${RANGES:-}" ] && sed -i "s/: 0$/: $RANGES/" spigot.yml
 [ "$S" = terrain ] && sed -i '/^level-type/d;/^generator-settings/d' server.properties
-mkdir -p plugins; rm -f plugins/TruvaBench.jar; [ -n "${PLUGIN:-}" ] && { "$ROOT/bench/plugin/build.sh" "$D/plugins/TruvaBench.jar" || exit 1; }
+mkdir -p plugins; rm -f plugins/*.jar; [ -n "${ADD:-}" ] && cp $ADD plugins/; [ -n "${PLUGIN:-}" ] && { "$ROOT/bench/plugin/build.sh" "$D/plugins/TruvaBench.jar" || exit 1; }
 if [ -n "${LEAFCFG:-}" ]; then [ -f config/leaf-global.yml ] || { echo "leaf-global.yml henuz yok: once bu etiketle LEAFCFG olmadan bir kez calistir"; exit 1; }; sed -i "$LEAFCFG" config/leaf-global.yml; fi
 python3 -I "$ROOT/bench/scenario.py" "$S" "$D"
 mkfifo in

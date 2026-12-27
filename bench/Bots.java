@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.*;
 
 /**
  * Test oyunculari: yalnizca 127.0.0.1'deki test sunucusuna gercek ag baglantisiyla girer. Kullanim: java Bots.java sayi [port]
- * Sunucuda online-mode=false ve network-compression-threshold=-1 olmali. Paket numaralari 26.3 (protokol 777) icindir.
+ * Sunucuda online-mode=false olmali, sikistirma acik olabilir. Paket numaralari 26.3 (protokol 777) icindir.
  */
 public class Bots {
     static final LongAdder BYTES = new LongAdder(), PACKETS = new LongAdder();
@@ -30,33 +30,44 @@ public class Bots {
     }
 
     static class Bot {
-        final int id; final DataInputStream in; final OutputStream out;
+        final int id; final DataInputStream in; DataInputStream cur; boolean compressed; final java.util.zip.Inflater inflater = new java.util.zip.Inflater(); final OutputStream out;
         volatile double[] pos; int length, left;
 
         Bot(int id, int port) throws IOException {
             this.id = id;
             Socket s = new Socket("127.0.0.1", port); s.setTcpNoDelay(true);
-            in = new DataInputStream(new BufferedInputStream(s.getInputStream(), 1 << 18)); out = s.getOutputStream();
+            in = new DataInputStream(new BufferedInputStream(s.getInputStream(), 1 << 18)); cur = in; out = s.getOutputStream();
         }
         static void var(ByteBuffer b, int v) { while ((v & ~127) != 0) { b.put((byte) (v & 127 | 128)); v >>>= 7; } b.put((byte) v); }
         static void text(ByteBuffer b, String s) { byte[] d = s.getBytes(StandardCharsets.UTF_8); var(b, d.length); b.put(d); }
         static ByteBuffer buf() { return ByteBuffer.allocate(256); }
         synchronized void send(int packet, ByteBuffer body) throws IOException {
-            ByteBuffer d = buf(); var(d, packet); if (body != null) d.put(body.flip()); d.flip();
+            ByteBuffer d = buf(); if (compressed) d.put((byte) 0); var(d, packet); if (body != null) d.put(body.flip()); d.flip();
             ByteBuffer f = buf(); var(f, d.remaining()); f.put(d); out.write(f.array(), 0, f.position());
         }
         int var(boolean count) throws IOException {
             int v = 0, s = 0;
-            while (true) { int b = in.readUnsignedByte(); if (count) left--; v |= (b & 127) << s; s += 7; if (b < 128) return v; }
+            while (true) { int b = (count ? cur : in).readUnsignedByte(); if (count) left--; v |= (b & 127) << s; s += 7; if (b < 128) return v; }
         }
-        int next() throws IOException { in.skipNBytes(left); left = length = var(false); BYTES.add(length); PACKETS.increment(); return var(true); }
-        byte[] rest() throws IOException { byte[] d = new byte[left]; in.readFully(d); left = 0; return d; }
+        int next() throws IOException {
+            cur.skipNBytes(left); cur = in; left = length = var(false); BYTES.add(length); PACKETS.increment();
+            if (compressed) {
+                int size = var(true);
+                if (size > 0) {
+                    byte[] packed = new byte[left], data = new byte[size]; in.readFully(packed); inflater.reset(); inflater.setInput(packed);
+                    try { if (inflater.inflate(data) != size || !inflater.finished()) throw new IOException("bozuk sikistirma"); } catch (java.util.zip.DataFormatException e) { throw new IOException(e); }
+                    cur = new DataInputStream(new ByteArrayInputStream(data)); left = size;
+                }
+            }
+            return var(true);
+        }
+        byte[] rest() throws IOException { byte[] d = new byte[left]; cur.readFully(d); left = 0; return d; }
         IOException kicked(String at) throws IOException { return new IOException(at + ": " + new String(rest(), StandardCharsets.UTF_8).replaceAll("[^ -~]", "")); }
 
         void run() throws Exception {
             ByteBuffer b = buf(); var(b, 777); text(b, "127.0.0.1"); b.putShort((short) 25599); var(b, 2); send(0, b);
             b = buf(); text(b, "Bot" + id); UUID u = UUID.nameUUIDFromBytes(("Bot" + id).getBytes()); b.putLong(u.getMostSignificantBits()).putLong(u.getLeastSignificantBits()); send(0, b);
-            for (int p; (p = next()) != 2; ) if (p == 0) throw kicked("giris"); else if (p == 3) throw new IOException("sikistirma kapali olmali");
+            for (int p; (p = next()) != 2; ) if (p == 0) throw kicked("giris"); else if (p == 3) { rest(); compressed = true; }
             send(3, null);
             b = buf(); text(b, "en_us"); b.put((byte) 8); var(b, 0); b.put((byte) 1).put((byte) 127); var(b, 1); b.put((byte) 0).put((byte) 1); var(b, 0); send(0, b);
             for (int p; (p = next()) != 3; ) {

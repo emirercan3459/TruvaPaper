@@ -25,13 +25,15 @@ public final class FrameCoalescer extends ChannelOutboundHandlerAdapter {
     private static final int MAX_SIZE = 64 * 1024;
 
     private final ArrayDeque<byte[]> expected = VERIFY == null ? null : new ArrayDeque<>();
+    /** Belong to the packets in {@link #collected} and are completed when it was written. */
+    private final java.util.ArrayList<ChannelPromise> waiting = new java.util.ArrayList<>();
     private ByteBuf collected;
     private int nextSize = MIN_SIZE;
 
     @Override
     public void write(final ChannelHandlerContext ctx, final Object message, final ChannelPromise promise) {
         if (!(message instanceof ByteBuf packet)) {
-            this.handOver(ctx, ctx.voidPromise());
+            this.handOver(ctx);
             ctx.write(message, promise);
             return;
         }
@@ -55,15 +57,16 @@ public final class FrameCoalescer extends ChannelOutboundHandlerAdapter {
         } finally {
             packet.release();
         }
-        // Somebody waits for this packet: its promise has to belong to a real write
+        // Somebody may wait for this packet. Plugins like PacketEvents cause such a promise for every single one.
         if (!promise.isVoid()) {
-            this.handOver(ctx, promise);
-        } else if (this.collected.readableBytes() >= MAX_SIZE) {
-            this.handOver(ctx, ctx.voidPromise());
+            this.waiting.add(promise);
+        }
+        if (this.collected.readableBytes() >= MAX_SIZE) {
+            this.handOver(ctx);
         }
     }
 
-    private void handOver(final ChannelHandlerContext ctx, final ChannelPromise promise) {
+    private void handOver(final ChannelHandlerContext ctx) {
         final ByteBuf buffer = this.collected;
         if (buffer == null) {
             return;
@@ -73,7 +76,21 @@ public final class FrameCoalescer extends ChannelOutboundHandlerAdapter {
         if (VERIFY != null) {
             this.verify(buffer.duplicate());
         }
-        ctx.write(buffer, promise);
+        if (this.waiting.isEmpty()) {
+            ctx.write(buffer, ctx.voidPromise());
+            return;
+        }
+        final ChannelPromise[] promises = this.waiting.toArray(new ChannelPromise[0]);
+        this.waiting.clear();
+        ctx.write(buffer).addListener(result -> {
+            for (final ChannelPromise promise : promises) {
+                if (result.isSuccess()) {
+                    promise.trySuccess();
+                } else {
+                    promise.tryFailure(result.cause());
+                }
+            }
+        });
     }
 
     private void verify(final ByteBuf buffer) {
@@ -88,24 +105,24 @@ public final class FrameCoalescer extends ChannelOutboundHandlerAdapter {
 
     @Override
     public void flush(final ChannelHandlerContext ctx) {
-        this.handOver(ctx, ctx.voidPromise());
+        this.handOver(ctx);
         ctx.flush();
     }
 
     @Override
     public void disconnect(final ChannelHandlerContext ctx, final ChannelPromise promise) {
-        this.handOver(ctx, ctx.voidPromise());
+        this.handOver(ctx);
         ctx.disconnect(promise);
     }
 
     @Override
     public void close(final ChannelHandlerContext ctx, final ChannelPromise promise) {
-        this.handOver(ctx, ctx.voidPromise());
+        this.handOver(ctx);
         ctx.close(promise);
     }
 
     @Override
     public void handlerRemoved(final ChannelHandlerContext ctx) {
-        this.handOver(ctx, ctx.voidPromise());
+        this.handOver(ctx);
     }
 }
