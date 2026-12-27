@@ -20,3 +20,12 @@
                                      profiler.pop();
                                  }
                              }
+@@ -1208,6 +_,8 @@
+     public final BlockPos.MutableBlockPos POS_CACHE = new BlockPos.MutableBlockPos(); // Leaf - Reduce optimiseRandomTick new BlockPos instance create
+ 
+     // Paper start - optimise random ticking
++    public final BlockPos[] truvapaper$waterHints = new BlockPos[32 * 32]; // TruvaPaper - where farmland found water
++
+     private void optimiseRandomTick(final LevelChunk chunk, final int tickSpeed) {
+         final LevelChunkSection[] sections = chunk.getSections();
+         final int minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection((ServerLevel)(Object)this);

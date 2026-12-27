@@ -1,0 +1,38 @@
+--- a/net/minecraft/world/level/block/FarmlandBlock.java
++++ b/net/minecraft/world/level/block/FarmlandBlock.java
+@@ -172,7 +_,27 @@
+         return level.getBlockState(pos.above()).is(BlockTags.MAINTAINS_FARMLAND);
+     }
+ 
++    // TruvaPaper start - only whether there is water counts, not where: a farm asks for the same water all the time
+     private static boolean isNearWater(final LevelReader level, final BlockPos pos) {
++        if (!net.truva.truvapaper.util.Flags.WATER_HINT || !(level instanceof ServerLevel serverLevel)) {
++            return truvapaper$findWater(level, pos, null, 0);
++        }
++        final BlockPos[] hints = serverLevel.truvapaper$waterHints;
++        final int index = pos.getX() >> 2 & 31 | (pos.getZ() >> 2 & 31) << 5;
++        final BlockPos hint = hints[index];
++        if (hint != null && Math.abs(hint.getX() - pos.getX()) <= 4 && Math.abs(hint.getZ() - pos.getZ()) <= 4
++            && (hint.getY() == pos.getY() || hint.getY() == pos.getY() + 1)
++            && ((net.minecraft.world.level.chunk.LevelChunk) level.getChunk(hint.getX() >> 4, hint.getZ() >> 4)).getBlockStateFinal(hint.getX(), hint.getY(), hint.getZ()).getFluidState().is(FluidTags.WATER)) {
++            if (net.truva.truvapaper.util.Flags.WATER_HINT_VERIFY != null) {
++                net.truva.truvapaper.util.Flags.WATER_HINT_VERIFY.check(truvapaper$findWater(level, pos, null, 0), pos);
++            }
++            return true;
++        }
++        return truvapaper$findWater(level, pos, hints, index);
++    }
++
++    private static boolean truvapaper$findWater(final LevelReader level, final BlockPos pos, final BlockPos @org.jspecify.annotations.Nullable [] hints, final int index) {
++        // TruvaPaper end
+         // Paper start - Perf: remove abstract block iteration
+         int xOff = pos.getX();
+         int yOff = pos.getY();
+@@ -186,6 +_,7 @@
+                     net.minecraft.world.level.chunk.LevelChunk chunk = (net.minecraft.world.level.chunk.LevelChunk)level.getChunk(x >> 4, z >> 4);
+                     net.minecraft.world.level.material.FluidState fluid = chunk.getBlockStateFinal(x, y, z).getFluidState();
+                     if (fluid.is(FluidTags.WATER)) {
++                        if (hints != null) hints[index] = new BlockPos(x, y, z); // TruvaPaper
+                         return true;
+                     }
+                 }

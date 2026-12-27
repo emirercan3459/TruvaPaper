@@ -113,6 +113,8 @@ elif S == "piston":
     for x0, stem in ((0, "melon_stem"), (64, "pumpkin_stem")):
         load += [f"fill {x0} -61 64 {x0+63} -61 127 farmland[moisture=7]", f"fill {x0} -59 64 {x0+63} -59 127 piston[facing=down]"]
         load += [f"fill {x} -60 64 {x} -60 127 {stem}[age=7]" for x in range(x0 + 1, x0 + 63, 3)]
+        # Gercek tarla gibi su: her 9 sutunda bir, bir uctaki tarlalar kuru kalir
+        load += [f"fill {x} -61 64 {x} -61 119 water" for x in range(x0 + 5, x0 + 63, 9)]
     check = ["execute if block 1 -60 5 sugar_cane", "execute if block 64 -60 0 cactus", "execute if block 1 -60 100 melon_stem", "execute if block 65 -60 100 pumpkin_stem"]
 elif S == "worlds":
     check = []

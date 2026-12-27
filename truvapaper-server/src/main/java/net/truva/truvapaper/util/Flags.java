@@ -14,6 +14,15 @@ public final class Flags {
     /** -Dtruvapaper.directSnapshot.verify=true makes the original snapshot as well and compares their NBT. */
     public static final Verify DIRECT_SNAPSHOT_VERIFY = Boolean.getBoolean("truvapaper.directSnapshot.verify") ? new Verify("direct snapshot") : null;
 
+    /** Grass looks at the blocks around without making a position for each, and looks up its base block only once. */
+    public static final boolean FAST_GRASS = on("fastGrass");
+    /** -Dtruvapaper.fastGrass.verify=true also makes the original decision and compares. */
+    public static final Verify FAST_GRASS_VERIFY = Boolean.getBoolean("truvapaper.fastGrass.verify") ? new Verify("fast grass") : null;
+    /** Farmland first looks where water was found last time. */
+    public static final boolean WATER_HINT = on("waterHint");
+    /** -Dtruvapaper.waterHint.verify=true searches anyway and compares. */
+    public static final Verify WATER_HINT_VERIFY = Boolean.getBoolean("truvapaper.waterHint.verify") ? new Verify("water hint") : null;
+
     private Flags() {}
 
     private static boolean on(final String name) {
