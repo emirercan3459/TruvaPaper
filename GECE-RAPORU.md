@@ -63,7 +63,12 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 2. ViaVersion ile eski sürümden giren oyuncu, ProtocolLib (güncel sürümü 26.4 istiyor), şifreleme açıkken paket yamaları
 3. Fırın gibi diğer blokların kopyası ve `BlockState.update()` hâlâ NBT üzerinden
 4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
-5. **Kızıltaşsız piston farmı** (kullanıcı istedi): `S=piston PLUGIN=1 bench/bench.sh ... -Dbench.piston=true` hazır. İlk profil: çim %20, tarla %12, kamış %6. Kalan: gerçek Farmer'ı ada eklentisiyle ve bağımsız dünyalarla denemek
+5. **Kızıltaşsız piston farmı** (kullanıcı istedi): ölçüm testi `S=piston PLUGIN=1 bench/bench.sh ... -Dbench.piston=true`. **Gerçek eklentilerle deneme yapıldı:** `bench/worlds.sh <jar> "ciftci ada"` gerçek Farmer + PistonHarvest + BentoBox + BSkyBlock + PlaceholderAPI kurar, 10 botun her birine ada açar ve adaya pistonlu kamış tarlası koyar. Bağımsız dünyalar açıkken:
+   - Yan dünya yavaşken (5 TPS) adalar 20 TPS, iptal edilen 1123 büyüme = çiftçide 1123 kamış
+   - Ada dünyasının kendisi yavaşken (5 TPS) ana thread ve diğer dünyalar 20 TPS, 164 = 164
+   - Hepsi dünya thread'inden geldi, ezilen veya düşen ürün yok, 174 çiftçi menüsü açıldı, thread kontrollerinde fark yok
+   - Farmer, PlaceholderAPI yoksa `/farmer` komutunda hata veriyor (Farmer'ın kendi hatası, sunucuyla ilgisi yok)
+   - Denenmeyen: menüden satış ve para eklentisi, eşya toplama, saatlerce koşu, sunucudaki gerçek ada eklentisi. Botlar adada "moved wrongly" uyarısı alıyor; bağımsız dünya kapalıyken de çıkıp çıkmadığına bakılmadı
 
 ## Hedef mimari: çeviri katmanı (kullanıcının kararı)
 Ana thread oyunu işleten yer olmaktan çıkar, Bukkit eklentileri ile dünya thread'leri arasında çeviri katmanı olur.

@@ -38,7 +38,7 @@ final class WorldTest implements Listener {
 
     WorldTest(final JavaPlugin plugin) { this.plugin = plugin; }
 
-    void start() { Bukkit.getScheduler().runTaskLater(this.plugin, this::prepare, 240); }
+    void start() { Bukkit.getScheduler().runTaskLater(this.plugin, this::prepare, Integer.getInteger("bench.worlds.delay", 240)); }
 
     private void prepare() {
         this.worlds.addAll(Bukkit.getWorlds());
