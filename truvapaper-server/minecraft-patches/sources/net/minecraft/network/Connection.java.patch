@@ -1,0 +1,32 @@
+--- a/net/minecraft/network/Connection.java
++++ b/net/minecraft/network/Connection.java
+@@ -532,6 +_,8 @@
+     }
+     // Paper end - Add netty task scheduling helper
+ 
++    private static final boolean LAZY_PACKETS = Boolean.parseBoolean(System.getProperty("truvapaper.lazyPackets", "true")); // TruvaPaper
++
+     private void sendPacket(final Packet<?> packet, final @Nullable ChannelFutureListener listener, final boolean flush) {
+         this.sentPackets++;
+         if (this.channel.eventLoop().inEventLoop()) {
+@@ -542,6 +_,12 @@
+                 this.eventLoop.lazyExecute(() -> this.doSendPacket(packet, listener, false));
+             } else
+                 // Paper end - optimise packets that are not flushed
++            // TruvaPaper start - do not wake the network thread for every packet that waits for a flush anyway
++            // Plugins that replace the event loop (ProtocolLib) still get every packet through execute
++            if (!flush && LAZY_PACKETS && (this.sentPackets & 63) != 0 && this.channel.eventLoop() instanceof io.netty.channel.SingleThreadEventLoop loop) {
++                loop.lazyExecute(() -> this.doSendPacket(packet, listener, false));
++            } else
++            // TruvaPaper end
+             this.channel.eventLoop().execute(() -> this.doSendPacket(packet, listener, flush));
+         }
+     }
+@@ -802,6 +_,7 @@
+     }
+ 
+     private static ChannelOutboundHandler createFrameEncoder(final boolean local) {
++        if (!local && net.truva.truvapaper.network.FrameCoalescer.ENABLED) return new net.truva.truvapaper.network.FrameCoalescer(); // TruvaPaper - collect packets until the flush
+         return local ? new LocalFrameEncoder() : new Varint21LengthFieldPrepender();
+     }
+ 
