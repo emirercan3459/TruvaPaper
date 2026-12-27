@@ -1,16 +1,13 @@
 package net.truva.truvapaper.collision;
 
 import ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState;
-import com.mojang.logging.LogUtils;
-import java.util.concurrent.atomic.LongAdder;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
-import org.slf4j.Logger;
+import net.truva.truvapaper.util.Verify;
 
 /**
  * Gravity pushes an entity that stands still into the floor every tick. When its feet are exactly on top of a full
@@ -22,19 +19,7 @@ public final class RestingCollision {
     /** -Dtruvapaper.restingCollision=false turns the fast path off. */
     public static final boolean ENABLED = Boolean.parseBoolean(System.getProperty("truvapaper.restingCollision", "true"));
     /** -Dtruvapaper.restingCollision.verify=true always runs the original code and reports any different result. */
-    public static final boolean VERIFY = Boolean.getBoolean("truvapaper.restingCollision.verify");
-
-    private static final Logger LOGGER = LogUtils.getLogger();
-    private static final LongAdder CHECKED = new LongAdder();
-    private static final LongAdder MISMATCHED = new LongAdder();
-
-    static {
-        if (VERIFY) {
-            // The logging system is already closed in shutdown hooks, write to the raw stream
-            Runtime.getRuntime().addShutdownHook(new Thread(() ->
-                new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.err), true).println("[TruvaPaper] resting collision verify: checked=" + CHECKED.sum() + " mismatched=" + MISMATCHED.sum())));
-        }
-    }
+    public static final Verify VERIFY = Boolean.getBoolean("truvapaper.restingCollision.verify") ? new Verify("resting collision") : null;
 
     private RestingCollision() {}
 
@@ -54,13 +39,5 @@ public final class RestingCollision {
             Mth.floor((box.minX + box.maxX) * 0.5), feetY - 1, Mth.floor((box.minZ + box.maxZ) * 0.5)
         );
         return floor != null && ((CollisionBlockState) floor).moonrise$getConstantContextCollisionShape() == Shapes.block();
-    }
-
-    public static void verify(final Entity entity, final Vec3 movement, final Vec3 original) {
-        CHECKED.increment();
-        if (original.x != 0.0 || original.y != 0.0 || original.z != 0.0) {
-            MISMATCHED.increment();
-            LOGGER.error("Resting collision mismatch: {} movement={} original={}", entity, movement, original);
-        }
     }
 }

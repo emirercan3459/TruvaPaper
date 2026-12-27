@@ -1,0 +1,18 @@
+--- a/net/minecraft/world/level/block/state/BlockBehaviour.java
++++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
+@@ -494,6 +_,7 @@
+         private boolean isSpecialCollidingBlock;
+         public byte pathType; // Leaf - Cache block state tags
+         public int tagFlag; // Leaf - Cache block state tags
++        public boolean truvapaper$noInsideEffect; // TruvaPaper - touching this block never does anything
+ 
+         private static boolean isSpecialCollidingBlock(final net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase block) {
+             // note: cannot reference Blocks here, as Blocks#<clinit> initialises the state caches in parallel
+@@ -704,6 +_,7 @@
+         }
+         public void initTagFlag() {
+             tagFlag = org.dreeam.leaf.util.BlockMasks.init(asState());
++            this.truvapaper$noInsideEffect = net.truva.truvapaper.collision.InsideAir.hasNoInsideEffect(this.asState()); // TruvaPaper - touching this block never does anything
+         }
+         // Leaf end - Cache block state tags
+ 

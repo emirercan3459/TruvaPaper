@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -4307,6 +_,12 @@
+     }
+     // CraftBukkit end
+ 
++    // TruvaPaper start - check the pushing entity once per query instead of once per candidate
++    public final boolean truvapaper$collidesWithExemptions(final Entity entity) {
++        return this.collides != (!this.collidableExemptions.isEmpty() && this.collidableExemptions.contains(entity.getUUID()));
++    }
++    // TruvaPaper end
++
+     @Override
+     public float getYHeadRot() {
+         return this.yHeadRot;

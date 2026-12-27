@@ -1,0 +1,17 @@
+--- a/net/minecraft/world/entity/EntitySelector.java
++++ b/net/minecraft/world/entity/EntitySelector.java
+@@ -47,10 +_,13 @@
+     public static Predicate<Entity> pushableBy(final Entity entity) {
+         Team ownTeam = entity.getTeam();
+         Team.CollisionRule ownCollisionRule = ownTeam == null ? Team.CollisionRule.ALWAYS : ownTeam.getCollisionRule();
++        // TruvaPaper start - check the pushing entity once per query instead of once per candidate
++        final LivingEntity pushableSelf = net.truva.truvapaper.util.Flags.PUSH_SELF_ONCE && ownCollisionRule != Team.CollisionRule.NEVER && entity instanceof LivingEntity living && living.isPushable() ? living : null;
++        // TruvaPaper end
+         return ownCollisionRule == Team.CollisionRule.NEVER
+             ? Predicates.alwaysFalse()
+             : input -> { // Leaf - optimize pushable selector
+-                    if (input.isSpectator() /*|| !pushedEntity.isPushable()*/ || !input.canCollideWithBukkit(entity) || !entity.canCollideWithBukkit(input)) { // CraftBukkit - collidable API // Paper - Climbing should not bypass cramming gamerule // Leaf - optimize pushable selector
++                    if (input.isSpectator() /*|| !pushedEntity.isPushable()*/ || !input.canCollideWithBukkit(entity) || !(pushableSelf != null ? pushableSelf.truvapaper$collidesWithExemptions(input) : entity.canCollideWithBukkit(input))) { // TruvaPaper - check the pushing entity once per query // CraftBukkit - collidable API // Paper - Climbing should not bypass cramming gamerule // Leaf - optimize pushable selector
+                         return false;
+                     }
+ 

@@ -8,8 +8,8 @@
      private Vec3 collide(final Vec3 movement) {
 +        if (net.truva.truvapaper.collision.RestingCollision.ENABLED && movement.x == 0.0 && movement.z == 0.0
 +            && net.truva.truvapaper.collision.RestingCollision.isBlockedByFloor(this, this.getBoundingBox(), movement.y)) {
-+            if (net.truva.truvapaper.collision.RestingCollision.VERIFY) {
-+                net.truva.truvapaper.collision.RestingCollision.verify(this, movement, this.truvapaper$collideFull(movement));
++            if (net.truva.truvapaper.collision.RestingCollision.VERIFY != null) {
++                net.truva.truvapaper.collision.RestingCollision.VERIFY.check(this.truvapaper$collideFull(movement).equals(Vec3.ZERO), this);
 +            }
 +            return Vec3.ZERO;
 +        }
@@ -21,3 +21,81 @@
          // Paper start - optimise collisions
          final boolean xZero = movement.x == 0.0;
          final boolean yZero = movement.y == 0.0;
+@@ -1988,6 +_,13 @@
+ 
+     private void checkInsideBlocks(final List<Entity.Movement> movements, final InsideBlockEffectApplier.StepBasedCollector effectCollector) {
+         if (this.isAffectedByBlocks()) {
++            // TruvaPaper start - skip the search when only air was touched
++            final boolean onlyAir = net.truva.truvapaper.collision.InsideAir.ENABLED && this.truvapaper$onlyTouchedAir(movements);
++            if (onlyAir && net.truva.truvapaper.collision.InsideAir.VERIFY == null) {
++                return;
++            }
++            this.truvapaper$touchedBlock = false;
++            // TruvaPaper end - skip the search when only air was touched
+             LongSet visitedBlocks = this.visitedBlocks;
+ 
+             for (Entity.Movement movement : movements) {
+@@ -2013,8 +_,44 @@
+             }
+ 
+             visitedBlocks.clear();
+-        }
+-    }
++            if (onlyAir) net.truva.truvapaper.collision.InsideAir.VERIFY.check(!this.truvapaper$touchedBlock, this); // TruvaPaper
++        }
++    }
++
++    // TruvaPaper start - skip the search when only air was touched
++    private boolean truvapaper$touchedBlock;
++
++    // The only entities that override onInsideBlock
++    private boolean truvapaper$reactsToEveryBlock() {
++        return this instanceof ServerPlayer || this instanceof net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
++    }
++
++    private boolean truvapaper$onlyTouchedAir(final List<Entity.Movement> movements) {
++        final ServerLevel level = (ServerLevel) this.level();
++        if (movements.isEmpty() || level.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS)) {
++            return false;
++        }
++        double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
++        double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
++        for (int i = 0, len = movements.size(); i < len; ++i) {
++            final Entity.Movement movement = movements.get(i);
++            final Vec3 from = movement.from;
++            final Vec3 to = movement.to;
++            minX = Math.min(minX, Math.min(from.x, to.x));
++            minY = Math.min(minY, Math.min(from.y, to.y));
++            minZ = Math.min(minZ, Math.min(from.z, to.z));
++            maxX = Math.max(maxX, Math.max(from.x, to.x));
++            maxY = Math.max(maxY, Math.max(from.y, to.y));
++            maxZ = Math.max(maxZ, Math.max(from.z, to.z));
++        }
++        final AABB box = this.getBoundingBox();
++        final Vec3 pos = this.position();
++        // The original search shrinks the box by 1.0E-5, stay a little larger than that
++        return net.truva.truvapaper.collision.InsideAir.onlyAir(level, this.truvapaper$reactsToEveryBlock(),
++            minX + (box.minX - pos.x) + 1.0E-6, minY + (box.minY - pos.y) + 1.0E-6, minZ + (box.minZ - pos.z) + 1.0E-6,
++            maxX + (box.maxX - pos.x) - 1.0E-6, maxY + (box.maxY - pos.y) - 1.0E-6, maxZ + (box.maxZ - pos.z) - 1.0E-6);
++    }
++    // TruvaPaper end - skip the search when only air was touched
+ 
+     private int checkInsideBlocks(
+         final Vec3 from,
+@@ -2071,6 +_,7 @@
+ 
+                     return true;
+                 } else {
++                    this.truvapaper$touchedBlock |= !state.truvapaper$noInsideEffect || this.truvapaper$reactsToEveryBlock(); // TruvaPaper - skip the search when only air was touched
+                     VoxelShape intersectShape = state.getEntityInsideCollisionShape(level, blockIntersection, this);
+                     boolean insideBlock = intersectShape == Shapes.block()
+                         || this.collidedWithShapeMovingFrom(from, to, intersectShape.move(new Vec3(blockIntersection))); // Leaf - optimize collidedAlongVector
+@@ -5006,7 +_,7 @@
+         len = bb.maxZ - bb.minZ;
+         if (len < 0) maxZ = minZ;
+         if (len > 64) maxZ = minZ + 64.0;
+-        this.bb = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
++        this.bb = net.truva.truvapaper.util.Flags.REUSE_BOX && maxX == bb.maxX && maxY == bb.maxY && maxZ == bb.maxZ ? bb : new AABB(minX, minY, minZ, maxX, maxY, maxZ); // TruvaPaper - AABB is immutable, only copy it when it had to be corrected
+         // CraftBukkit end
+     }
+ 

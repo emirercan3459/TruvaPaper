@@ -1,0 +1,83 @@
+"""bench.sh icin senaryo dosyalarini yazar: setup.txt, load.txt, check.txt ve veri paketi."""
+import json, os, sys
+S, D = sys.argv[1:3]
+pack = os.path.join(D, "world/datapacks/bench")
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+
+def func(name, lines): write(f"{pack}/data/bench/function/{name}.mcfunction", "\n".join(lines) + "\n")
+def tick(*names): write(f"{pack}/data/minecraft/tags/function/tick.json", json.dumps({"values": [f"bench:{n}" for n in names]}))
+
+write(f"{pack}/pack.mcmeta", json.dumps({"pack": {"description": "bench", "min_format": 121, "max_format": 121}}))
+setup = ["gamerule spawn_mobs false", "gamerule advance_time false", "gamerule advance_weather false", "gamerule mob_griefing false",
+         "gamerule random_tick_speed 0", "time set midnight", "forceload add 0 0 127 127"]
+load, check = [], ["execute if entity @e[type=!player]"]
+NBT = "{PersistenceRequired:1b,Invulnerable:1b}"
+MOBS = ["zombie", "zombie", "cow", "sheep", "skeleton", "pig"]
+
+if S in ("mob", "terrain"):
+    i = 0
+    for x in range(2, 126, 3):
+        for z in range(2, 127, 2):
+            m = MOBS[i % 6]; i += 1
+            load.append(f"summon {m} {x} -60 {z} {NBT}" if S == "mob" else
+                        f"execute positioned {x} 0 {z} positioned over motion_blocking run summon {m} ~ ~ ~ {NBT}")
+elif S == "farm":
+    for p in range(20):
+        x, z = 4 + (p % 5) * 24, 4 + (p // 5) * 24
+        load.append(f"fill {x} -60 {z} {x+7} -56 {z+7} glass outline")
+        m = ["zombie", "cow", "chicken", "sheep"][p % 4]
+        load += [f"summon {m} {x+1.5+(k%10)*0.55:.2f} -59 {z+1.5+(k//10)*0.55:.2f} {NBT}" for k in range(100)]
+elif S == "skyblock":
+    setup += ["time set noon", "gamerule random_tick_speed 60"]
+    # Birbirine bakan hopper ciftleri: esyalar sonsuza kadar gidip gelir
+    items = '{Items:[' + ",".join(f'{{Slot:{s}b,id:"minecraft:{i}",count:32}}' for s, i in enumerate(["cobblestone", "wheat", "iron_ingot"])) + ']}'
+    for z in range(0, 64, 2):
+        for x in range(0, 64, 2):
+            load.append(f"setblock {x} -60 {z} hopper[facing=east]{items}")
+            load.append(f"setblock {x+1} -60 {z} hopper[facing=west]")
+    load += ["fill 64 -61 0 127 -61 63 farmland[moisture=7]", "fill 64 -60 0 127 -60 63 wheat[age=0]"] + [f"fill {x} -61 0 {x} -61 63 water" for x in range(68, 128, 9)] + [f"fill {x} -60 0 {x} -60 63 air" for x in range(68, 128, 9)]
+    # Buyuyen ekini geri ekerek yuku sabit tut
+    func("t", ["scoreboard players add t bench 1"] + ["execute if score t bench matches 100.. run function bench:replant"])
+    func("replant", ["scoreboard players set t bench 0", "fill 64 -60 0 127 -60 63 wheat[age=0] replace wheat"])
+    tick("t"); setup.append("scoreboard objectives add bench dummy")
+    load += [f"summon {['cow','sheep','chicken'][k%3]} {4+(k%20)*6} -60 {70+(k//20)*3} {NBT}" for k in range(300)]
+    check.append("execute if block 0 -60 0 hopper")
+elif S == "box":
+    ids = ["cobblestone", "coal", "raw_iron", "raw_gold", "diamond", "redstone", "lapis_lazuli", "emerald"]
+    lines = ["scoreboard players add t bench 1"]
+    for k in range(24):
+        x, z = 34 + (k % 6) * 10, 34 + (k // 6) * 14
+        lines.append(f'summon item {x} -58 {z} {{Item:{{id:"minecraft:{ids[k%8]}",count:1}},Age:5900,PickupDelay:32767,Motion:[{(k%5-2)*0.08:.2f},0.3,{(k%7-3)*0.06:.2f}]}}')
+    # Kirilan bloklar: her tick bir dilim bosalir, 32 tick sonra maden yeniden dolar
+    for k in range(32):
+        lines.append(f"execute if score t bench matches {k} run fill {k} -60 0 {k} -50 31 air")
+    lines += ["execute if score t bench matches 40 run fill 0 -60 0 31 -50 31 stone",
+              "execute if score t bench matches 41 run fill 0 -55 0 31 -55 31 iron_ore",
+              "execute if score t bench matches 50.. run scoreboard players set t bench 0"]
+    func("t", lines); tick("t"); setup.append("scoreboard objectives add bench dummy")
+    load += [f"summon {MOBS[k%6]} {4+(k%20)*6} -60 {100+(k//20)*4} {NBT}" for k in range(100)]
+elif S == "decor":
+    # Ada susu: donanimli zirh askilari ve duvarda esya cerceveleri
+    eq = 'equipment:{head:{id:"minecraft:player_head",count:1},mainhand:{id:"minecraft:diamond_sword",count:1}}'
+    load += [f"summon armor_stand {2+(k%40)*3} -60 {2+(k//40)*2} {{{eq}}}" for k in range(1500)]
+    for r in range(10):
+        z = 90 + r * 3
+        load.append(f"fill 2 -60 {z} 101 -60 {z} stone")
+        load += [f'summon item_frame {x} -60 {z+1} {{Facing:3b,Item:{{id:"minecraft:diamond",count:1}}}}' for x in range(2, 102)]
+    check += ["execute if entity @e[type=armor_stand]", "execute if entity @e[type=item_frame]"]
+elif S == "worlds":
+    check = []
+    for w in range(12):
+        write(f"{pack}/data/bench/dimension/w{w}.json", json.dumps({"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": {
+            "biome": "minecraft:plains", "layers": [{"block": "minecraft:bedrock", "height": 1}, {"block": "minecraft:dirt", "height": 2}, {"block": "minecraft:grass_block", "height": 1}]}}}))
+        e = f"execute in bench:w{w} run "
+        setup.append(e + "forceload add 0 0 63 63")
+        load += [e + f"summon {MOBS[k%6]} {2+(k%15)*4} -60 {2+(k//15)*6} {NBT}" for k in range(150)]
+    check.append("execute if entity @e[type=!player]")
+else:
+    sys.exit(f"bilinmeyen senaryo: {S}")
+for n, l in (("setup", setup), ("load", load), ("check", check)): write(f"{D}/{n}.txt", "\n".join(l) + "\n")
