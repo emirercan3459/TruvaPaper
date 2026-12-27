@@ -32,3 +32,12 @@
              if (cancelled) {
                  return;
              } // Leaf - Multithreaded tracker - diff on change
+@@ -410,7 +_,7 @@
+             for (EquipmentSlot slot : EquipmentSlot.VALUES_ARRAY) { // Gale - JettPack - reduce array allocations
+                 ItemStack itemStack = livingEntity.getItemBySlot(slot);
+                 if (!itemStack.isEmpty()) {
+-                    slots.add(Pair.of(slot, itemStack.copy()));
++                    slots.add(Pair.of(slot, net.truva.truvapaper.network.MinimalItems.ENABLED ? net.truva.truvapaper.network.MinimalItems.of(itemStack) : itemStack.copy())); // TruvaPaper
+                 }
+             }
+ 

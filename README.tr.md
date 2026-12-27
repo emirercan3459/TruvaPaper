@@ -45,6 +45,7 @@ Her sayı aynı sunucunun **yalnızca o yama açık ve kapalı** halini karşıl
 | Yerde duran eşyalar uyur | Box mining | tick -%11 / -%15 |
 | Bir tick'in paketleri tek tamponda yollanır | Çok oyuncu ve mob | toplam CPU -%36 (mob), -%13 / -%26 (box) |
 | Paket grubu bütün izleyenlere bir kez hazırlanır | Mob farmı | tick -%7,5 / -%10,5, CPU -%21 / -%26 |
+| Başkalarının eşyasının yalnızca görünen kısmı yollanır (`minimalItems`, varsayılan kapalı) | Box mining, dolu eşyalı kalabalık | giden veri -%68, toplam CPU -%59 (ağır test, tek tur) |
 | Çim ve tarla tickleri hızlandı | Skyblock | tick -%6 / -%11 |
 
 Bütün yamalar, başarısız denemeler ve açık sorular [çalışma raporunda](GECE-RAPORU.md).

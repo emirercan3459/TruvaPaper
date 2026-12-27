@@ -45,6 +45,7 @@ Each number compares the same server **with and without that one patch** (usuall
 | Items lying on the ground sleep | Box mining | tick −11% / −15% |
 | Send packets of a tick as one buffer | Many players and mobs | total CPU −36% (mobs), −13% / −26% (box) |
 | Hand one packet group to all viewers | Mob farms | tick −7.5% / −10.5%, CPU −21% / −26% |
+| Send only the visible part of the items of others (`minimalItems`, off by default) | Box mining, crowds with heavy items | traffic −68%, total CPU −59% (stress test, one round) |
 | Faster grass and farmland ticks | Skyblock | tick −6% / −11% |
 
 All patches, failed attempts and open questions are in the [work report](GECE-RAPORU.md) (Turkish).

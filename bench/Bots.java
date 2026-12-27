@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.*;
  * Sunucuda online-mode=false olmali, sikistirma acik olabilir. Paket numaralari 26.3 (protokol 777) icindir.
  */
 public class Bots {
-    static final LongAdder BYTES = new LongAdder(), PACKETS = new LongAdder();
+    static final LongAdder BYTES = new LongAdder(), PACKETS = new LongAdder(), ITEM_BYTES = new LongAdder(), ITEMS = new LongAdder();
     static final AtomicInteger PLAYING = new AtomicInteger();
 
     public static void main(String[] a) throws Exception {
@@ -26,6 +26,7 @@ public class Bots {
         }
         for (Thread t : threads) t.join();
         System.out.printf("botlar: %d/%d girdi, %.1f MB, %d paket%n", PLAYING.get(), n, BYTES.sum() / 1e6, PACKETS.sum());
+        if (ITEMS.sum() > 0) System.out.printf("baskalarinin esyasi: %.1f MB, %d paket%n", ITEM_BYTES.sum() / 1e6, ITEMS.sum());
         System.exit(0);
     }
 
@@ -88,6 +89,7 @@ public class Bots {
                     pos = new double[]{x, y, z}; send(0, b);
                     if (first) send(0x2C, null);
                 }
+                case 0x68 -> { ITEM_BYTES.add(length); ITEMS.increment(); }
                 default -> { }
             }
         }

@@ -22,6 +22,7 @@ public final class TruvaBench extends JavaPlugin implements Listener {
         if (Boolean.getBoolean("bench.hopper")) Bukkit.getPluginManager().registerEvents(this, this);
         if (Boolean.getBoolean("bench.piston")) Bukkit.getPluginManager().registerEvents(this.piston = new PistonTest(), this);
         if (Boolean.getBoolean("bench.snapshot")) new SnapshotTest(this).start();
+        if (Integer.getInteger("bench.items", 0) > 0) new ItemTest(this).start();
         if (Boolean.getBoolean("bench.worlds")) new WorldTest(this).start();
         if (Boolean.getBoolean("bench.visibility")) Bukkit.getScheduler().runTaskTimer(this, this::change, 1, 1);
     }

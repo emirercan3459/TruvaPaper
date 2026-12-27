@@ -15,7 +15,11 @@ import java.util.Map;
  */
 public final class TruvaConfig {
 
-    private record Setting(String standard, String comment) {}
+    private record Setting(String standard, String comment) {
+        boolean text() {
+            return this.standard.indexOf('_') >= 0;
+        }
+    }
 
     private static final Map<String, Setting> SETTINGS = new LinkedHashMap<>();
 
@@ -41,6 +45,8 @@ public final class TruvaConfig {
         add("directSnapshot", "true", "Eklenti sandık veya hopper kopyası isteyince kaydedip geri okumak yerine doğrudan kopyala");
         add("fastGrass", "true", "Çim yayılırken her deneme için konum nesnesi üretme, taban bloğunu bir kez ara");
         add("waterHint", "true", "Tarla suyu önce en son bulunduğu yerde arasın");
+        add("minimalItems", "false", "Oyuncuların elindeki ve üstündeki eşyaları diğer oyunculara yalnızca görünen kısmıyla gönder, görünen kısım değişmediyse hiç gönderme. Oyuncunun kendi envanteri değişmez");
+        add("minimalItems.keep", net.truva.truvapaper.network.MinimalItemsStandard.KEEP, "minimalItems: gönderilecek parçalar. Bir eklenti veya kaynak paketi başka parçaya bakıyorsa ekle: lore, damage, enchantments, count (adet), custom_data (bütün eklenti verisi), custom_data/itemsadder (yalnızca o anahtar)");
         add("worldThreads", "false", "DENEYSEL, gerçek sunucuda açma: yavaş dünya diğerlerini bekletmez. leaf-global.yml'de parallel-world-ticking de açık olmalı");
         add("worldThreads.patience", "40", "Yavaş dünyaların en çok kaç milisaniye bekleneceği (0-50)");
     }
@@ -72,7 +78,7 @@ public final class TruvaConfig {
                         warn(file + " satir " + number + ": '" + name + "' icin gecersiz deger '" + value + "', " + setting.standard + " kullaniliyor");
                         found.put(name, setting.standard);
                     } else {
-                        found.put(name, value.toLowerCase(java.util.Locale.ROOT));
+                        found.put(name, setting.text() ? value : value.toLowerCase(java.util.Locale.ROOT));
                     }
                 }
             }
@@ -100,6 +106,9 @@ public final class TruvaConfig {
     private static boolean valid(final Setting setting, final String value) {
         if (setting.standard.equals("true") || setting.standard.equals("false")) {
             return value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false");
+        }
+        if (setting.text()) {
+            return value.matches("[\\w:/., -]*");
         }
         return value.matches("\\d{1,2}") && Integer.parseInt(value) <= 50;
     }

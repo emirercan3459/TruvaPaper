@@ -28,6 +28,27 @@
      protected void tickEffects() {
          if (this.level() instanceof ServerLevel serverLevel) {
              if (!this.activeEffects.isEmpty()) { // Leaf - optimize tickEffects
+@@ -3779,9 +_,20 @@
+         List<Pair<EquipmentSlot, ItemStack>> itemsToSend = Lists.newArrayListWithCapacity(changedItems.size());
+         changedItems.forEach((slot, newItem) -> {
+             ItemStack newItemToStore = newItem.copy();
++            // TruvaPaper start - send only what other players can see, and only if that changed
++            if (net.truva.truvapaper.network.MinimalItems.ENABLED) {
++                final ItemStack visible = net.truva.truvapaper.network.MinimalItems.of(newItemToStore);
++                final ItemStack before = this.lastEquipmentItems.put(slot, newItemToStore);
++                if (!ItemStack.matches(visible, before == null ? ItemStack.EMPTY : net.truva.truvapaper.network.MinimalItems.of(before))) {
++                    itemsToSend.add(Pair.of(slot, visible));
++                }
++                return;
++            }
++            // TruvaPaper end
+             itemsToSend.add(Pair.of(slot, newItemToStore));
+             this.lastEquipmentItems.put(slot, newItemToStore);
+         });
++        if (itemsToSend.isEmpty()) return; // TruvaPaper
+         this.updatePlayersWithNewEquipment((ServerLevel)this.level(), itemsToSend);
+     }
+ 
 @@ -4306,6 +_,12 @@
          return this.isPushable() && this.collides != (!this.collidableExemptions.isEmpty() && this.collidableExemptions.contains(entity.getUUID())); // Leaf - Optimize map lookups with isEmpty check
      }
