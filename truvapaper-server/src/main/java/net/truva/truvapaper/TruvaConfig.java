@@ -33,6 +33,7 @@ public final class TruvaConfig {
         add("waypointLookup", "true", "Oyuncu konum çubuğu aramasını hızlandır");
         add("trackerBatch", "true", "Varlık paketlerini ağ thread'ine toplu ver");
         add("groupPackets", "true", "Bir varlığın o tick'teki paketlerini oyunculara tek grup olarak ver (trackerBatch gerekir)");
+        add("sameViewers", "true", "Aynı oyuncuların gördüğü ardışık varlıkları tek grupta birleştir (groupPackets gerekir)");
         add("lazyPackets", "true", "Bekleyen paketler için ağ thread'ini boşuna uyandırma");
         add("coalesceFrames", "true", "Paketleri oyuncu başına tek tamponda birleştir");
         add("encodeOnce", "true", "Birden çok oyuncuya giden paketi bir kez kodla");

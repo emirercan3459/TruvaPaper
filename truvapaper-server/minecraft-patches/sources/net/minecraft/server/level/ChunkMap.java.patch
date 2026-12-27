@@ -36,7 +36,7 @@
                  if (((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$hasPlayers()
                      || ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkStatus().isOrAfter(FullChunkStatus.ENTITY_TICKING)) {
                      tracker.serverEntity.sendChanges();
-+                    this.truvapaper$batch.seal(); // TruvaPaper - everything of this entity in one go
++                    this.truvapaper$batch.entityDone(); // TruvaPaper - everything of this entity in one go
                  }
              }
          } finally {
@@ -68,7 +68,13 @@
                  super.clear();
              }
          }
-@@ -1332,6 +_,57 @@
+@@ -1327,11 +_,62 @@
+             }
+         }
+         public void seenByUpdated() {
+-            this.seenByArray = this.seenBy.toArray(EMPTY_OBJECT_ARRAY);
++            this.seenByArray = net.truva.truvapaper.network.TrackerBatch.sort(this.seenBy.toArray(EMPTY_OBJECT_ARRAY)); // TruvaPaper
+             seenByUpdated = false;
          }
          // Leaf end - Multithreaded tracker
  

@@ -16,7 +16,7 @@
          final boolean connected = this.isConnected();
          if (!connected && !this.preparing) {
              return;
-@@ -532,7 +_,103 @@
+@@ -532,7 +_,111 @@
      }
      // Paper end - Add netty task scheduling helper
  
@@ -24,6 +24,7 @@
 +    private net.truva.truvapaper.network.@Nullable TrackerBatch truvapaper$batch;
 +    private Object @Nullable [] truvapaper$collected; // Packet or PacketGroup
 +    private int truvapaper$collectedCount;
++    private int truvapaper$collectedPackets;
 +    private final java.util.Queue<Packet<?>> truvapaper$expected = net.truva.truvapaper.network.TrackerBatch.VERIFY == null ? null : new java.util.concurrent.ConcurrentLinkedQueue<>();
 +
 +    public final boolean truvapaper$startBatch(final net.truva.truvapaper.network.TrackerBatch batch) {
@@ -53,7 +54,8 @@
 +        }
 +        if (this.truvapaper$collected == null) this.truvapaper$collected = new Object[net.truva.truvapaper.network.TrackerBatch.SIZE];
 +        this.truvapaper$collected[this.truvapaper$collectedCount++] = entry;
-+        if (this.truvapaper$collectedCount == net.truva.truvapaper.network.TrackerBatch.SIZE) this.truvapaper$handOver();
++        this.truvapaper$collectedPackets += packets == null ? 1 : packets.length;
++        if (this.truvapaper$collectedCount == net.truva.truvapaper.network.TrackerBatch.SIZE || this.truvapaper$collectedPackets >= net.truva.truvapaper.network.TrackerBatch.MAX_PACKETS) this.truvapaper$handOver();
 +        return true;
 +    }
 +
@@ -66,16 +68,22 @@
 +        final Object[] entries = this.truvapaper$collected;
 +        this.truvapaper$collected = null;
 +        this.truvapaper$collectedCount = 0;
++        this.truvapaper$collectedPackets = 0;
 +        this.channel.eventLoop().execute(() -> {
 +            final net.truva.truvapaper.network.EncodeOnce direct = net.truva.truvapaper.network.EncodeOnce.direct(this.channel);
 +            for (int i = 0; i < count; ++i) {
 +                if (entries[i] instanceof net.truva.truvapaper.network.PacketGroup group) {
-+                    if (direct != null && direct.write(group)) {
-+                        if (this.truvapaper$expected != null) for (final Packet<?> packet : group.packets) this.truvapaper$checkOrder(packet);
++                    final net.truva.truvapaper.network.PacketGroup.Part[] parts = direct == null ? null : direct.parts(group);
++                    if (parts == null) {
++                        for (final Packet<?> packet : group.packets) this.truvapaper$write(direct, packet);
 +                        continue;
 +                    }
-+                    for (final Packet<?> packet : group.packets) {
-+                        this.truvapaper$write(direct, packet);
++                    for (final net.truva.truvapaper.network.PacketGroup.Part part : parts) {
++                        if (direct.write(part)) {
++                            if (this.truvapaper$expected != null) for (final Packet<?> packet : part.packets()) this.truvapaper$checkOrder(packet);
++                        } else {
++                            for (final Packet<?> packet : part.packets()) this.truvapaper$write(direct, packet);
++                        }
 +                    }
 +                } else {
 +                    this.truvapaper$write(direct, (Packet<?>) entries[i]);
