@@ -1,0 +1,127 @@
+package net.truva.truvapaper;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * config/truvapaper.yml. Every setting becomes the system property truvapaper.&lt;name&gt; before the classes that read it are loaded,
+ * so a change needs a restart. A property given with -D wins over the file.
+ */
+public final class TruvaConfig {
+
+    private record Setting(String standard, String comment) {}
+
+    private static final Map<String, Setting> SETTINGS = new LinkedHashMap<>();
+
+    static {
+        add("restingCollision", "true", "Yerde duran varlıkların çarpışma hesabını atla");
+        add("insideAir", "true", "Yalnızca havaya değen varlıklarda blok etkisi aramasını atla");
+        add("reuseBox", "true", "Yeri değişmeyen varlığın çarpışma kutusunu yeniden oluşturma");
+        add("skipEmptyEffects", "true", "İksir etkisi olmayan varlıklarda etki listesini gezme");
+        add("pushSelfOnce", "true", "İtişmede varlığın kendisini bir kez kontrol et");
+        add("restingItem", "true", "Yerde duran eşyaların tick'ini kısalt");
+        add("restingArmorStand", "true", "Duran zırh askılarının tick'ini kısalt");
+        add("fastActivation", "true", "Oyuncu çevresindeki varlıkları daha hızlı uyandır");
+        add("despawnSkip", "true", "Yakınında oyuncu olan mobda silinme kontrolünü kısalt");
+        add("trackerSkip", "true", "Görünürlüğü değişemeyecek varlıklarda oyuncu kontrolünü atla");
+        add("waypointLookup", "true", "Oyuncu konum çubuğu aramasını hızlandır");
+        add("trackerBatch", "true", "Varlık paketlerini ağ thread'ine toplu ver");
+        add("lazyPackets", "true", "Bekleyen paketler için ağ thread'ini boşuna uyandırma");
+        add("coalesceFrames", "true", "Paketleri oyuncu başına tek tamponda birleştir");
+        add("encodeOnce", "true", "Birden çok oyuncuya giden paketi bir kez kodla");
+        add("worldThreads", "false", "DENEYSEL, gerçek sunucuda açma: yavaş dünya diğerlerini bekletmez. leaf-global.yml'de parallel-world-ticking de açık olmalı");
+        add("worldThreads.patience", "40", "Yavaş dünyaların en çok kaç milisaniye bekleneceği (0-50)");
+    }
+
+    private TruvaConfig() {}
+
+    private static void add(final String name, final String standard, final String comment) {
+        SETTINGS.put(name, new Setting(standard, comment));
+    }
+
+    public static void load(final Path file) {
+        final Map<String, String> found = new LinkedHashMap<>();
+        try {
+            if (Files.exists(file)) {
+                int number = 0;
+                for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                    number++;
+                    final String text = line.replaceFirst("(^|\\s)#.*", "").strip();
+                    final int colon = text.indexOf(':');
+                    if (text.isEmpty()) {
+                        continue;
+                    }
+                    final String name = colon < 0 ? text : text.substring(0, colon).strip();
+                    final String value = colon < 0 ? "" : text.substring(colon + 1).strip().replaceAll("^['\"]|['\"]$", "");
+                    final Setting setting = SETTINGS.get(name);
+                    if (setting == null) {
+                        warn(file + " satir " + number + ": bilinmeyen ayar '" + name + "'");
+                    } else if (!valid(setting, value)) {
+                        warn(file + " satir " + number + ": '" + name + "' icin gecersiz deger '" + value + "', " + setting.standard + " kullaniliyor");
+                        found.put(name, setting.standard);
+                    } else {
+                        found.put(name, value.toLowerCase(java.util.Locale.ROOT));
+                    }
+                }
+            }
+            writeMissing(file, found);
+        } catch (final IOException e) {
+            warn(file + " okunamadi veya yazilamadi, eksik ayarlarda varsayilan kullaniliyor: " + e);
+        }
+        final List<String> changed = new ArrayList<>();
+        found.forEach((name, value) -> {
+            if (System.getProperty("truvapaper." + name) == null) {
+                System.setProperty("truvapaper." + name, value);
+            }
+        });
+        SETTINGS.forEach((name, setting) -> {
+            final String value = System.getProperty("truvapaper." + name, setting.standard);
+            if (!value.equals(setting.standard)) {
+                changed.add(name + "=" + value);
+            }
+        });
+        if (!changed.isEmpty()) {
+            System.out.println("[TruvaPaper] Varsayilandan farkli ayarlar: " + String.join(", ", changed));
+        }
+    }
+
+    private static boolean valid(final Setting setting, final String value) {
+        if (setting.standard.equals("true") || setting.standard.equals("false")) {
+            return value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false");
+        }
+        return value.matches("\\d{1,2}") && Integer.parseInt(value) <= 50;
+    }
+
+    /** Leaves what is there alone, new settings go to the end. */
+    private static void writeMissing(final Path file, final Map<String, String> found) throws IOException {
+        final StringBuilder text = new StringBuilder();
+        SETTINGS.forEach((name, setting) -> {
+            if (!found.containsKey(name)) {
+                text.append("\n# ").append(setting.comment).append('\n').append(name).append(": ").append(setting.standard).append('\n');
+            }
+        });
+        if (text.isEmpty()) {
+            return;
+        }
+        String old = "# TruvaPaper ayarları. Değişiklik için sunucuyu yeniden başlat. Bir sorun çıkarsa ilgili yamayı false yap.\n";
+        if (Files.exists(file)) {
+            old = Files.readString(file, StandardCharsets.UTF_8);
+            if (!old.isEmpty() && !old.endsWith("\n")) {
+                old += "\n";
+            }
+        } else if (file.getParent() != null) {
+            Files.createDirectories(file.getParent());
+        }
+        Files.writeString(file, old + text, StandardCharsets.UTF_8);
+    }
+
+    private static void warn(final String text) {
+        System.err.println("[TruvaPaper] UYARI: " + text);
+    }
+}

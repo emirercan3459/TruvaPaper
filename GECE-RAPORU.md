@@ -34,7 +34,7 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 | Tracker paketlerini oyuncu başına 128'lik gruplarla ilet (`trackerBatch`) | commit 180f1f1 | 50 botla tick: mob %17 ve %17, box %10 ve %14 az; CPU mob %18 ve %25 az. 40 milyon paketin sırası aynı. Eklenti olaylarından önce biriken paketler yollanır; gerçek eklentilerle denenmedi |
 | Son bulunan oyuncu hâlâ yakınsa mob silinme kontrolünde bütün oyuncuları arama (`despawnSkip`) | commit a96cbd2 | 50 botla mob tick %2,9 ve %4,2, CPU %7 ve %4 az. 1,16 milyon kontrol, 0 fark |
 
-Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
+Hepsi `config/truvapaper.yml` dosyasından veya `-Dtruvapaper.<ad>=false` ile kapanır (ikisi çelişirse `-D` geçerli). Dosya ilk açılışta oluşur, değişiklik için yeniden başlatmak gerekir. Test: `bench/config.sh`.
 
 Geri alınanlar (ölçülebilir kazanç yok):
 - Bölüm başına sıkıştırılmış kutu listesi: farm +%0,1 / -%2,5, mob -%1,2 / -%2,0, box +%1,9 / -%0,4
@@ -53,7 +53,6 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 2. ViaVersion ile eski sürümden giren oyuncu, ProtocolLib (güncel sürümü 26.4 istiyor), şifreleme açıkken paket yamaları
 3. Hopper, olay dinleyen eklentiyle hopper testi
 4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
-5. Ayarları `-D` yerine ayar dosyasına taşımak
 
 ## Hedef mimari: çeviri katmanı (kullanıcının kararı)
 Ana thread oyunu işleten yer olmaktan çıkar, Bukkit eklentileri ile dünya thread'leri arasında çeviri katmanı olur.

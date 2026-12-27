@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/Main.java
++++ b/src/main/java/org/bukkit/craftbukkit/Main.java
+@@ -22,6 +_,7 @@
+     // Paper end - Reset loggers after shutdown
+ 
+     public static void main(String[] args) {
++        net.truva.truvapaper.TruvaConfig.load(java.nio.file.Path.of("config", "truvapaper.yml")); // TruvaPaper - before anything reads the settings
+         if (System.getProperty("jdk.nio.maxCachedBufferSize") == null) System.setProperty("jdk.nio.maxCachedBufferSize", "262144"); // Paper - cap per-thread NIO cache size; https://www.evanjones.ca/java-bytebuffer-leak.html
+ 
+         if (System.getProperty("joml.nounsafe") == null) {
