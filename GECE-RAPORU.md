@@ -68,7 +68,8 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
    - Ada dünyasının kendisi yavaşken (5 TPS) ana thread ve diğer dünyalar 20 TPS, 164 = 164
    - Hepsi dünya thread'inden geldi, ezilen veya düşen ürün yok, 174 çiftçi menüsü açıldı, thread kontrollerinde fark yok
    - Farmer, PlaceholderAPI yoksa `/farmer` komutunda hata veriyor (Farmer'ın kendi hatası, sunucuyla ilgisi yok)
-   - Denenmeyen: menüden satış ve para eklentisi, eşya toplama, saatlerce koşu, sunucudaki gerçek ada eklentisi. Botlar adada "moved wrongly" uyarısı alıyor; bağımsız dünya kapalıyken de çıkıp çıkmadığına bakılmadı
+   - Satış ve eşya toplama: Vault ve bilerek kilitsiz bir test cüzdanıyla, aynı çiftçiye hem ana thread hem dünya thread'i eşya bıraktı ve sattı. İki koşuda 182.777 buğday ve 9.994 satış, eşya ve para beklenenle birebir aynı
+   - Denenmeyen: menüde gerçek tıklamayla satış, gerçek para eklentisi, saatlerce koşu, sunucudaki gerçek ada eklentisi. Botlar adada "moved wrongly" uyarısı alıyor; bağımsız dünya kapalıyken de çıkıp çıkmadığına bakılmadı
 
 ## Hedef mimari: çeviri katmanı (kullanıcının kararı)
 Ana thread oyunu işleten yer olmaktan çıkar, Bukkit eklentileri ile dünya thread'leri arasında çeviri katmanı olur.
