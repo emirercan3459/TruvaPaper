@@ -1,0 +1,19 @@
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -628,7 +_,7 @@
+     // Paper start - respawn event
+     public ServerPlayer respawn(final ServerPlayer serverPlayer, final boolean keepAllPlayerData, final Entity.RemovalReason removalReason, final org.bukkit.event.player.PlayerRespawnEvent.RespawnReason respawnReason) {
+         // Leaf start - SparklyPaper - parallel world ticking
+-        if (org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled && !this.server.isSameThread()) {
++        if (org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled && !this.server.isSameThread() && !(net.truva.truvapaper.world.WorldThreads.active() && net.truva.truvapaper.world.WorldGate.insidePlugins())) { // TruvaPaper - the main thread waits for this event, so it could never answer
+             // Respawning is a complex operation that modifies global player lists and can interact with multiple
+             // worlds. It must be executed on the main server thread to ensure thread safety. We block the
+             // calling (world) thread to wait for the result, preserving the synchronous API contract of this method.
+@@ -642,6 +_,7 @@
+         TeleportTransition respawnInfo = result.transition();
+         Level fromLevel = serverPlayer.level();
+         // Paper end - respawn event
++        net.truva.truvapaper.world.WorldThreads.travel(respawnInfo.newLevel()); // TruvaPaper
+         this.players.remove(serverPlayer);
+         this.playersByName.remove(serverPlayer.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Paper
+         this.removeFromSendAllPlayerInfoBuckets(serverPlayer); // Gale - Purpur - spread out sending all player info

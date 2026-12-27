@@ -13,7 +13,9 @@ import java.util.concurrent.locks.ReentrantLock;
  *   <li>A world has at most one owner thread at a time. Its own thread owns it during a tick.</li>
  *   <li>Plugin code only runs under one global lock, so plugins still see a single thread.</li>
  *   <li>Only the holder of that lock may take worlds that belong to other threads, and gives them back together with the lock.</li>
- *   <li>A world thread that waits for the lock lends its world meanwhile. An event handler may change the world at this point
+ *   <li>If a handler moves a player to another world, its thread keeps that world until the end of the tick, because the code
+ *       around the event goes on with the player.</li>
+ *   <li>A world thread that waits for the lock lends its worlds meanwhile. An event handler may change the world at this point
  *       anyway, so the code around the event already has to expect it.</li>
  * </ol>
  * The holder of the lock therefore only waits for worlds that are running, and running worlds never wait while keeping their world:
@@ -26,11 +28,16 @@ public final class WorldGate {
     private static final List<WorldGate> TAKEN = new ArrayList<>();
     private static final ThreadLocal<Boolean> INSIDE = ThreadLocal.withInitial(() -> false);
 
+    /** Worlds this world thread keeps until the end of its tick. */
+    private static final ThreadLocal<List<WorldGate>> KEPT = ThreadLocal.withInitial(ArrayList::new);
+
     private final String name;
     private final ReentrantLock state = new ReentrantLock();
     private final Condition changed = this.state.newCondition();
     private volatile Thread owner;
     private boolean wanted;
+    /** A thread of another world keeps or kept this one. Guarded by the plugin lock. */
+    private boolean kept;
 
     /** Runs on the new owner every time a thread takes the world. */
     private final Runnable moved;
@@ -72,7 +79,33 @@ public final class WorldGate {
 
     /** World thread: end of a tick. */
     public void endTick() {
+        final List<WorldGate> kept = KEPT.get();
+        kept.forEach(WorldGate::release);
+        kept.clear();
         this.release();
+    }
+
+    /** World thread in plugin code: take this world until the end of the tick. */
+    public void keep() {
+        if (this.isOwner() && !TAKEN.contains(this)) {
+            return; // its own world or already kept
+        }
+        this.enter();
+        TAKEN.remove(this);
+        KEPT.get().add(this);
+        this.kept = true;
+    }
+
+    /** Holder of the plugin lock: is another world thread still using this world? */
+    public boolean isKept() {
+        return this.kept;
+    }
+
+    /** Holder of the plugin lock: notice that the other thread is done with it. */
+    public void checkKept() {
+        if (this.kept && this.owner == null) {
+            this.kept = false;
+        }
     }
 
     /** World thread: runs an event handler. The world is still owned by this thread afterwards. */
@@ -86,9 +119,15 @@ public final class WorldGate {
             return;
         }
         if (!PLUGINS.tryLock()) {
+            final List<WorldGate> kept = KEPT.get();
+            kept.forEach(WorldGate::release);
             this.release();
             PLUGINS.lock();
             this.acquire(true);
+            for (final WorldGate gate : kept) {
+                gate.acquire(true);
+                gate.kept = true;
+            }
         }
         runAndUnlock(handler);
     }

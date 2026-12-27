@@ -47,7 +47,7 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 - **Leaf'in paralel tracker'ı** (`async-entity-tracker`): bizim tek thread'li tracker'a göre tick kısalmadı, CPU mob %66, box %99 fazla. Tek geçerli tur var: ilk turda ayar dosyası henüz yoktu ve seçenek açılmamıştı. Kapalı kalıyor.
 
 ## Sırada
-1. Dünya prototipi: dünya olayı içinden oyuncu ışınlama, chunk olayları, dünya yükleme/silme testleri; gerçek eklentilerle deneme
+1. Dünya prototipi: gerçek eklentilerle deneme, çalışırken dünya yükleme/silme, uzun koşu
 2. ViaVersion / ProtocolLib / PacketEvents ile paket yamalarını denemek
 3. Hopper, olay dinleyen eklentiyle hopper testi
 4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
@@ -99,5 +99,10 @@ Prototip sırası: 2 dünya + test eklentisi -> kilitlenme testi -> bağımsız 
 | Eklenti her tick rastgele dünya ve oyunculara dokunuyor | 6,3 TPS | 14,4 TPS (eşya 960/960, 95.051 denetim, 0 ihlal) |
 | Kontrol: hepsi beklenir | 6,4 TPS | 6,4 TPS |
 
-- Prototip kapalıyken yük ölçüm gürültüsü içinde (2. adımın jar'ı: mob tick +%2,1 ve -%1,8, 15 dünya -%1,4 ve -%1,8).
-- Hâlâ açık: eklentinin sakladığı `ItemStack` kopyasız nesneleri, dünya olayından oyuncu ışınlama, chunk kilidi altındaki olaylar, gerçek eklentiler.
+- Prototip kapalıyken ölçülebilir bir maliyeti yok. Son jar: tick -%2,0 ile +%0,7 arası, CPU -%3,8 ile +%7,8 arası (4 ölçüm). Aynı jar kendisiyle karşılaştırılınca da CPU -%7,1 ile +%0,7 arasında oynuyor. Yani tek CPU ölçümünde %7 altındaki fark bir şey söylemez.
+- Hâlâ açık: eklentinin sakladığı kopyasız `ItemStack` nesneleri, gerçek eklentiler.
+
+### Prototip 4. adım: olay içinden dünya değiştirme
+- Eklenti, dünya thread'inden gelen bir olayda oyuncuyu başka dünyaya ışınlayabilir. O thread yeni dünyayı kendi tick'i bitene kadar tutar, çünkü olaydan sonra aynı oyuncuyu işlemeye devam eder.
+- Olay içinden `spigot().respawn()` kilitlenirdi (dünya ana thread'i, ana thread dünyayı bekler). Artık doğrudan çalışır.
+- Test `bench/worlds.sh <jar> gezgin` (25 sn, tek koşu): 40 ışınlama, 15 doğma, 26 başka dünyada chunk yükleme, 3.748 chunk olayı. Eşya 960/960, her oyuncu tek dünyada, 89.281 denetimde 0 ihlal, kilitlenme yok.

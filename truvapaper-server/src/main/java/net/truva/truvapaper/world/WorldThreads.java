@@ -64,6 +64,7 @@ public final class WorldThreads {
         letGo();
         for (final ServerLevel level : server.getAllLevels()) {
             finish(level, Long.MAX_VALUE);
+            level.truvapaper$gate.checkKept();
         }
         main = null;
     }
@@ -81,15 +82,16 @@ public final class WorldThreads {
     private static void comeBack(final MinecraftServer server) {
         WorldGate.lockPlugins();
         for (final ServerLevel level : server.getAllLevels()) {
+            level.truvapaper$gate.checkKept();
             if (!busy(level)) {
                 take(level);
             }
         }
     }
 
-    /** Main thread: is a tick of this world still running? */
+    /** Main thread: is a tick of this world still running, or does another world thread use it? */
     public static boolean busy(final Level level) {
-        return level instanceof ServerLevel world && world.truvapaper$ticking != null;
+        return level instanceof ServerLevel world && (world.truvapaper$ticking != null || world.truvapaper$gate.isKept());
     }
 
     public static boolean busy(final Connection connection) {
@@ -144,8 +146,14 @@ public final class WorldThreads {
     /** Main thread: worlds that finished since the last tick belong to it again. */
     public static void collect(final MinecraftServer server) {
         for (final ServerLevel level : server.getAllLevels()) {
-            if (busy(level) && level.truvapaper$ticking.isDone()) {
+            if (!busy(level)) {
+                continue;
+            }
+            if (level.truvapaper$ticking != null && level.truvapaper$ticking.isDone()) {
                 finish(level, Long.MAX_VALUE);
+            }
+            level.truvapaper$gate.checkKept();
+            if (!busy(level)) {
                 take(level);
             }
         }
@@ -161,6 +169,7 @@ public final class WorldThreads {
             } finally {
                 comeBack(level.getServer());
             }
+            owns(level); // waits if another world thread keeps it
         }
     }
 
@@ -257,6 +266,22 @@ public final class WorldThreads {
             }
             owns(level);
         } while (level != entity.level());
+    }
+
+    /**
+     * A player is about to change the world.
+     * @return true if this is allowed here: on the main thread, or on a world thread in plugin code, which then keeps the new world
+     */
+    public static boolean travel(final ServerLevel to) {
+        if (!active() || !WorldGate.insidePlugins()) {
+            return false;
+        }
+        if (Thread.currentThread() == main) {
+            owns(to);
+        } else {
+            to.truvapaper$gate.keep();
+        }
+        return true;
     }
 
     public static <C extends java.util.Collection<? extends Entity>> C touchAll(final C entities) {

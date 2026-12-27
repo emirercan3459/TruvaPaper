@@ -27,6 +27,8 @@ final class WorldTest implements Listener {
     private final List<World> worlds = new ArrayList<>();
     private final AtomicInteger errors = new AtomicInteger();
     private final AtomicLong events = new AtomicLong(), moves = new AtomicLong(), foreign = new AtomicLong();
+    private static final boolean TRAVEL = Boolean.getBoolean("bench.worlds.travel");
+    private final AtomicLong trips = new AtomicLong(), respawns = new AtomicLong(), loads = new AtomicLong(), chunks = new AtomicLong();
     private volatile Thread inside;
     private int depth;
     /** 0: eklenti yavas dunyaya hic dokunmaz, yalnizca mesaj yollar */
@@ -108,7 +110,49 @@ final class WorldTest implements Listener {
         this.enter();
         this.events.incrementAndGet();
         if (!Thread.currentThread().getName().equals("Server thread")) this.foreign.incrementAndGet();
-        if (this.perTick > 0 && ThreadLocalRandom.current().nextInt(500) == 0) this.move();
+        final ThreadLocalRandom random = ThreadLocalRandom.current();
+        if (this.perTick > 0 && random.nextInt(500) == 0) this.move();
+        if (TRAVEL && random.nextInt(150) == 0) this.travel(event.getEntity().getWorld());
+        this.leave();
+    }
+
+    /** Dunya olayi icinden oyuncuyu baska dunyaya yollar, oldurup dogurur veya baska dunyada chunk yukler */
+    private void travel(final World here) {
+        final ThreadLocalRandom random = ThreadLocalRandom.current();
+        final World there = this.worlds.get(random.nextInt(this.worlds.size()));
+        if (random.nextInt(3) == 0) {
+            there.getChunkAt(random.nextInt(40, 60), random.nextInt(40, 60));
+            this.loads.incrementAndGet();
+            return;
+        }
+        // Once kendi dunyasindakiler: olaydan sonra bu thread o oyuncuyu islemeye devam eder
+        final List<Player> players = here.getPlayers().isEmpty() ? new ArrayList<>(Bukkit.getOnlinePlayers()) : here.getPlayers();
+        if (players.isEmpty()) return;
+        final Player player = players.get(random.nextInt(players.size()));
+        if (random.nextInt(4) == 0) {
+            player.setHealth(0);
+            player.spigot().respawn();
+            if (player.isDead()) this.fail("dogmadi"); else this.respawns.incrementAndGet();
+        } else if (there != player.getWorld()) {
+            if (!player.teleport(new org.bukkit.Location(there, 8.5, 101, 8.5)) || player.getWorld() != there || !there.getPlayers().contains(player)) this.fail("isinlanmadi: " + player.getName());
+            else this.trips.incrementAndGet();
+        }
+    }
+
+    @EventHandler
+    public void onDeath(final org.bukkit.event.entity.PlayerDeathEvent event) { event.setKeepInventory(true); event.getDrops().clear(); }
+
+    @EventHandler
+    public void onChunk(final org.bukkit.event.world.ChunkLoadEvent event) { this.chunk(); }
+
+    @EventHandler
+    public void onChunk(final org.bukkit.event.world.ChunkUnloadEvent event) { this.chunk(); }
+
+    private void chunk() {
+        if (!this.running || !TRAVEL) return;
+        this.enter();
+        this.chunks.incrementAndGet();
+        this.move();
         this.leave();
     }
 
@@ -121,6 +165,12 @@ final class WorldTest implements Listener {
             tps.append(String.format(java.util.Locale.ROOT, " %s=%.1f(%d oyuncu)", world.getName().replaceAll(".*[_/:]", ""), (world.getGameTime() - before.get(world)) / seconds, world.getPlayers().size()));
         }
         for (final Player player : Bukkit.getOnlinePlayers()) for (final ItemStack item : player.getInventory().getContents()) if (item != null && item.getType() == Material.DIAMOND) sum += item.getAmount();
+        for (final Player player : Bukkit.getOnlinePlayers()) {
+            final long in = this.worlds.stream().filter(w -> w.getPlayers().contains(player)).count();
+            if (in != 1 || !player.isValid()) this.fail(player.getName() + " " + in + " dunyada, gecerli=" + player.isValid());
+        }
+        if (Bukkit.getOnlinePlayers().size() < Integer.getInteger("bench.worlds.players", 10)) this.fail("oyuncu dustu");
+        if (TRAVEL) this.plugin.getLogger().info("DUNYA OLAY ICI: isinlanma " + this.trips + ", dogma " + this.respawns + ", chunk yukleme " + this.loads + ", chunk olayi " + this.chunks + ", oyuncu " + Bukkit.getOnlinePlayers().size());
         final int want = this.worlds.size() * ITEMS;
         final boolean ok = sum == want && this.errors.get() == 0;
         this.plugin.getLogger().info(String.format(java.util.Locale.ROOT, "DUNYA TESTI %s: esya %d/%d, hata %d, tasima %d, olay %d (dunya thread'inden %d), ana thread %.1f TPS, en uzun gorev %.0f ms", ok ? "TAMAM" : "BASARISIZ",
