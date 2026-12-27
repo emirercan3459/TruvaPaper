@@ -67,8 +67,32 @@ elif S == "decor":
     for r in range(10):
         z = 90 + r * 3
         load.append(f"fill 2 -60 {z} 101 -60 {z} stone")
-        load += [f'summon item_frame {x} -60 {z+1} {{Facing:3b,Item:{{id:"minecraft:diamond",count:1}}}}' for x in range(2, 102)]
-    check += ["execute if entity @e[type=armor_stand]", "execute if entity @e[type=item_frame]"]
+        load += [f'summon item_frame {x} -60 {z+1} {{Pos:[{x}.5,-59.5,{z+1}.03],Facing:3b,block_pos:[I;{x},-60,{z+1}],Item:{{id:"minecraft:diamond",count:1}}}}' for x in range(2, 102)]
+    # Surekli rahatsiz edilen askilar: uyuyan bir aski her degisiklikte ayni tick uyanmali
+    kinds = ["floor", "water", "effect", "gravity", "nograv", "tp", "motion", "rot", "fire", "item", "piston", "magma", "marker", "cart"]
+    lines = ["scoreboard players add t bench 1", "execute if score t bench matches 121.. run scoreboard players set t bench 0"]
+    at = lambda t, c: lines.append(f"execute if score t bench matches {t} run {c}")
+    for n, k in enumerate(kinds):
+        x, e = 4 + n * 6, f"@e[type=armor_stand,tag={k},limit=1]"
+        load.append(f'summon armor_stand {x}.5 -60 84.5 {{Tags:["{k}"]}}')
+        at(0, f"tp {e} {x}.5 -60 84.5 0 0")
+        do = {"floor": [(31, f"setblock {x} -61 84 air"), (61, f"setblock {x} -61 84 grass_block")],
+              "water": [(33, f"setblock {x+1} -60 84 water"), (63, f"fill {x-4} -60 80 {x+4} -60 88 air replace water")],
+              "effect": [(35, f"effect give {e} levitation 1 1")],
+              "gravity": [(37, f"attribute {e} gravity base set -0.02"), (57, f"attribute {e} gravity base set 0.08")],
+              "nograv": [(39, f"data merge entity {e} {{NoGravity:1b}}"), (45, f"tp {e} {x}.5 -58 84.5"), (69, f"data merge entity {e} {{NoGravity:0b}}")],
+              "tp": [(41, f"tp {e} {x}.5 -57 84.5")],
+              "motion": [(43, f"data merge entity {e} {{Motion:[0.1,0.4,0.0]}}")],
+              "rot": [(47, f"tp {e} {x}.5 -60 84.5 90 0")],
+              "fire": [(49, f"data merge entity {e} {{Fire:30s}}")],
+              "item": [(51, f"item replace entity {e} armor.chest with iron_chestplate"), (71, f"item replace entity {e} armor.chest with air")],
+              "piston": [(53, f"setblock {x-1} -60 84 piston[facing=east]"), (54, f"setblock {x-2} -60 84 redstone_block"), (74, f"setblock {x-2} -60 84 air"), (84, f"setblock {x-1} -60 84 air")],
+              "magma": [(55, f"setblock {x} -61 84 magma_block"), (75, f"setblock {x} -61 84 grass_block")],
+              "marker": [(59, f"data merge entity {e} {{Marker:1b}}"), (79, f"data merge entity {e} {{Marker:0b}}")],
+              "cart": [(65, f"summon minecart {x}.7 -60 84.5"), (95, "kill @e[type=minecart]")]}[k]
+        for t, c in do: at(t, c)
+    func("t", lines); tick("t"); setup.append("scoreboard objectives add bench dummy")
+    check += ["execute if entity @e[type=armor_stand]", "execute if entity @e[type=item_frame]", "scoreboard players get t bench"]
 elif S == "worlds":
     check = []
     for w in range(12):

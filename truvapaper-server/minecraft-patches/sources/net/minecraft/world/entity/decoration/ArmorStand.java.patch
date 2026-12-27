@@ -1,0 +1,81 @@
+--- a/net/minecraft/world/entity/decoration/ArmorStand.java
++++ b/net/minecraft/world/entity/decoration/ArmorStand.java
+@@ -212,6 +_,10 @@
+         if (org.dreeam.leaf.config.modules.gameplay.OnlyPlayerPushable.enabled || !this.level().paperConfig().entities.armorStands.doCollisionEntityLookups) return; // Paper - Option to prevent armor stands from doing entity lookups // Leaf - Only player pushable
+         for (Entity entity : this.level().getEntitiesOfClass(AbstractMinecart.class, this.getBoundingBox(), RIDABLE_MINECARTS)) { // Paper - optimise collisions
+             if (this.distanceToSqr(entity) <= 0.2) {
++                // TruvaPaper start - the resting tick pushes minecarts too, so compare before the push moves this stand
++                this.truvapaper$verifyResting();
++                this.truvapaper$verifySupport = null;
++                // TruvaPaper end
+                 entity.push(this);
+             }
+         }
+@@ -570,10 +_,54 @@
+ 
+             return;
+         }
++        // TruvaPaper start - resting armor stands
++        if (!net.truva.truvapaper.entity.RestingArmorStand.ENABLED) {
++            super.tick();
++            return;
++        }
++        if (this.truvapaper$rest == null) {
++            this.truvapaper$rest = new net.truva.truvapaper.entity.RestingArmorStand();
++        }
++        final net.truva.truvapaper.entity.RestingArmorStand rest = this.truvapaper$rest;
++        final boolean resting = (this.tickCount + this.getId()) % net.truva.truvapaper.entity.RestingArmorStand.FULL_TICK_INTERVAL != 0
++            && this.yBodyRot == this.getYRot() && !this.truvapaper$isBusy() && rest.isResting(this);
++        if (resting && net.truva.truvapaper.entity.RestingArmorStand.VERIFY == null) {
++            this.yBodyRotO = this.yRotO;
++            this.truvapaper$restingTick();
++            if (!this.isRemoved() && this.canMovementTick && this.canMove) {
++                this.equipment.tick(this);
++                this.pushEntities();
++            }
++            return;
++        }
++        rest.capture(this);
++        if (resting) {
++            this.truvapaper$verifySupport = this.mainSupportingBlockPos;
++        }
+         super.tick();
++        if (resting) {
++            this.truvapaper$verifyResting(); // not reached the push step, or nothing was pushed
++            this.truvapaper$verifySupport = null;
++        }
++        if (!this.isRemoved() && this.isAlive() && this.getArrowCount() == 0 && this.getStingerCount() == 0
++            && !this.isUsingItem() && !this.isSleeping() && !this.isFallFlying()) {
++            rest.settle(this, this.canMovementTick && this.canMove && this.hasPhysics());
++        }
++        // TruvaPaper end - resting armor stands
+     }
+     // Paper end - Allow ArmorStands not to tick
+ 
++    private java.util.@Nullable Optional<BlockPos> truvapaper$verifySupport;
++
++    private void truvapaper$verifyResting() {
++        if (this.truvapaper$verifySupport != null) {
++            net.truva.truvapaper.entity.RestingArmorStand.VERIFY.check(!this.isRemoved() && !this.truvapaper$rest.isDisturbed() && this.truvapaper$rest.sameEntity(this)
++                && this.truvapaper$verifySupport.equals(this.mainSupportingBlockPos), this);
++        }
++    }
++
++    private net.truva.truvapaper.entity.RestingArmorStand truvapaper$rest; // TruvaPaper - resting armor stands; no initializer, the super constructor already uses it
++
+     // Paper start - pass damage source for event
+     public void kill(final ServerLevel level, final @Nullable DamageSource source) {
+         this.kill(level, source, true);
+@@ -742,6 +_,12 @@
+         }
+ 
+         super.onSyncedDataUpdated(accessor);
++        // TruvaPaper start - resting armor stands; poses do not influence physics
++        if (this.truvapaper$rest != null && accessor != DATA_HEAD_POSE && accessor != DATA_BODY_POSE && accessor != DATA_LEFT_ARM_POSE
++            && accessor != DATA_RIGHT_ARM_POSE && accessor != DATA_LEFT_LEG_POSE && accessor != DATA_RIGHT_LEG_POSE) {
++            this.truvapaper$rest.disturb();
++        }
++        // TruvaPaper end - resting armor stands
+     }
+ 
+     @Override

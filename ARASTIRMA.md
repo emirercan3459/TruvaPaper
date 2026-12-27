@@ -16,6 +16,6 @@ ilki hopper hızını düşürüp blok-entity sınırı koymuş, ikincisinde ~10
 
 ## Zırh askısı ve eşya çerçevesi (koddan)
 - **Zırh askısı pahalı:** `armor-stands.tick: true` iken her tick tam `LivingEntity.tick` (hareket, blok etkisi, vagon araması) çalışır.
-  Paper'da kapatılabilir ama yerçekimi, piston ve su etkisi de kapanır. Hedef: duran askıyı uyutmak, bir şey değişince uyandırmak.
+  Paper'da kapatılabilir ama yerçekimi, piston ve su etkisi de kapanır. `restingArmorStand` yaması duran askıyı uyutur, bir şey değişince uyandırır: test yükünde tick yaklaşık yarıya indi.
 - **Eşya çerçevesi ucuz:** Yalnızca `hanging-tick-frequency` aralığında bir yerinde mi diye bakar. Asıl yük oyuncu görünce tracker/paket ve
-  oyuncunun FPS'i. Ölçüm: `S=decor`.
+  oyuncunun FPS'i. Oyuncusuz `S=decor` profilinde üst sıralarda değil; oyunculu maliyet ölçülmedi.

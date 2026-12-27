@@ -8,7 +8,11 @@
 - Canlı sunuculara bağlanılmaz, push yapılmaz.
 
 ## Ölçüm
-`bench/mob-bench.sh <etiket> <jar> [JVM ayarları]` (TERRAIN=1 doğruluk, JFR=1 profil). Koşular sırayla yapılır, aynı anda değil.
+- `S=<senaryo> [JFR=1] bench/bench.sh <etiket> <jar> [JVM ayarları]`: tek koşu (mob, terrain, farm, skyblock, box, worlds, decor)
+- `bench/verify.sh <jar> [senaryolar]`: bütün doğrulama modları; fark veya sıfır kontrol başarısızlıktır
+- `bench/ab.sh "senaryolar" A.jar B.jar`: art arda çiftler. `bench/prof.py rec.jfr`: profil özeti. `bench/build.sh <ad>`: derleme
+- Koşular sırayla yapılır, aynı anda değil. Önce ölç, sonra commit et.
+
 Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapalı çiftlerini art arda karşılaştır.
 
 ## Yamalar
@@ -16,9 +20,21 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 |---|---|---|
 | Duran mob çarpışma kısa yolu | commit 6a422aa | Düz zeminde tick ~%5, CPU %2-5, çöp ~%25-50 az. Arazide 1.644.260 kontrol, 0 fark; orada mob tick'lerinin ~%20'sinde devreye girdi |
 
+| Yalnızca havaya dokunan entity'de blok aramasını atla (`insideAir`), boş etki listesini gezme (`skipEmptyEffects`), itişmede kendini bir kez kontrol et (`pushSelfOnce`), kutuyu kopyalama (`reuseBox`) | commit 3b36884 | Hepsi birlikte: box %16-20, farm %7-10, mob %5-6, çok dünya %3-7 daha kısa tick. Altı senaryoda 0 fark |
+| Duran zırh askısı uykusu (`restingArmorStand`) | bu commit | 1513 askı + 1000 çerçevede tick %46 ve %55, CPU %41 ve %46 az. 1.753.952 kontrol, 0 fark; 14 askı sürekli rahatsız ediliyor (zemin, su, piston, yerçekimi, ateş, vagon...) |
+
+Hepsi `-Dtruvapaper.<ad>=false` ile kapanır.
+
+Geri alınanlar (ölçülebilir kazanç yok):
+- Bölüm başına sıkıştırılmış kutu listesi: farm +%0,1 / -%2,5, mob -%1,2 / -%2,0, box +%1,9 / -%0,4
+- `insideAir`'i çimen gibi etkisiz bloklara genişletme: arazide -%2,4 / +%1,6. Yanlışlıkla ölçümden önce 3b36884'e girdi, sonraki commit'te çıkarıldı
+
+Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım blok, çim) ve blok kenarına basıp merkezi boşta kalan askılar uyumaz.
+Test oyuncusuz: eşya çerçevesi ve askıların oyuncuya paket maliyeti henüz ölçülmedi, bot senaryosu gerekiyor.
+
 ## Sırada
-1. Mod senaryoları: box, skyblock, lobi (çok dünya), bot oyuncular
-2. Bölüm başına sıkıştırılmış kutu listesi (`ChunkEntitySlices.EntityCollectionBySection.forEachEntity`), doğrulama moduyla
+1. Hopper ve düşen eşya (box/skyblock profili)
+2. Bot oyuncular (paket/tracker yükü), olay dinleyen eklentiyle hopper testi
 3. Ortak iş havuzu + ayar dosyası, sonra paralel mob AI
 4. Bağımsız dünya TPS prototipi
 
