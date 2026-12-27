@@ -1,0 +1,90 @@
+--- a/net/minecraft/world/ticks/LevelTicks.java
++++ b/net/minecraft/world/ticks/LevelTicks.java
+@@ -52,7 +_,7 @@
+         this.allContainers.put(posKey, container);
+         ScheduledTick<T> nextTick = container.peek();
+         if (nextTick != null) {
+-            this.nextTickForContainer.put(posKey, nextTick.triggerTick());
++            this.nextTickForContainer.put(posKey, nextTick.triggerTick() + container.truvapaper$delay); // TruvaPaper
+         }
+ 
+         container.setOnTickAdded(this.chunkScheduleUpdater);
+@@ -74,9 +_,23 @@
+         if (tickContainer == null) {
+             Util.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + tick.pos());
+         } else {
+-            tickContainer.schedule(tick);
+-        }
+-    }
++            tickContainer.schedule(tickContainer.truvapaper$delay == 0 ? tick : truvapaper$at(tick, tick.triggerTick() - tickContainer.truvapaper$delay)); // TruvaPaper
++        }
++    }
++
++    // TruvaPaper start - time can stand still for a chunk: its ticks are kept in the time of the chunk, which is behind by truvapaper$delay
++    private static <T> ScheduledTick<T> truvapaper$at(final ScheduledTick<T> tick, final long time) {
++        return new ScheduledTick<>(tick.type(), tick.pos(), time, tick.priority(), tick.subTickOrder());
++    }
++
++    /** Nothing of this chunk becomes due in this tick. */
++    public void truvapaper$hold(final long chunk) {
++        final LevelChunkTicks<T> container = this.allContainers.get(chunk);
++        if (container != null) {
++            container.truvapaper$delay = container.peek() == null ? 0L : container.truvapaper$delay + 1L;
++        }
++    }
++    // TruvaPaper end
+ 
+     public void tick(final long currentTick, final int maxTicksToProcess, final BiConsumer<BlockPos, T> output) {
+         ProfilerFiller profiler = Profiler.get();
+@@ -112,8 +_,8 @@
+                     ScheduledTick<T> scheduledTick = candidateContainer.peek();
+                     if (scheduledTick == null) {
+                         it.remove();
+-                    } else if (scheduledTick.triggerTick() > currentTick) {
+-                        entry.setValue(scheduledTick.triggerTick());
++                    } else if (scheduledTick.triggerTick() + candidateContainer.truvapaper$delay > currentTick) { // TruvaPaper
++                        entry.setValue(scheduledTick.triggerTick() + candidateContainer.truvapaper$delay); // TruvaPaper
+                     } else if (this.tickCheck.test(chunkPos)) {
+                         it.remove();
+                         this.containersToTick.add(candidateContainer);
+@@ -131,7 +_,8 @@
+             this.drainFromCurrentContainer(this.containersToTick, topContainer, currentTick, maxTicksToProcess);
+             ScheduledTick<T> nextTick = topContainer.peek();
+             if (nextTick != null) {
+-                if (nextTick.triggerTick() <= currentTick && this.canScheduleMoreTicks(maxTicksToProcess)) {
++                if (nextTick.triggerTick() + topContainer.truvapaper$delay <= currentTick && // TruvaPaper
++                    this.canScheduleMoreTicks(maxTicksToProcess)) {
+                     this.containersToTick.add(topContainer);
+                 } else {
+                     this.updateContainerScheduling(nextTick);
+@@ -147,7 +_,11 @@
+     }
+ 
+     private void updateContainerScheduling(final ScheduledTick<T> nextTick) {
+-        this.nextTickForContainer.put(ChunkPos.pack(nextTick.pos()), nextTick.triggerTick());
++        // TruvaPaper start
++        final long chunk = ChunkPos.pack(nextTick.pos());
++        final LevelChunkTicks<T> container = this.allContainers.get(chunk);
++        this.nextTickForContainer.put(chunk, nextTick.triggerTick() + (container == null ? 0L : container.truvapaper$delay));
++        // TruvaPaper end
+     }
+ 
+     private void drainFromCurrentContainer(
+@@ -160,7 +_,7 @@
+             while (this.canScheduleMoreTicks(maxTicksToProcess)) {
+                 ScheduledTick<T> nextFromCurrentContainer = currentContainer.peek();
+                 if (nextFromCurrentContainer == null
+-                    || nextFromCurrentContainer.triggerTick() > currentTick
++                    || nextFromCurrentContainer.triggerTick() + currentContainer.truvapaper$delay > currentTick // TruvaPaper
+                     || nextFromNextContainer != null && ScheduledTick.INTRA_TICK_DRAIN_ORDER.compare(nextFromCurrentContainer, nextFromNextContainer) > 0) {
+                     break;
+                 }
+@@ -260,7 +_,7 @@
+         Predicate<ScheduledTick<T>> tickInsideBB = t -> area.isInside(t.pos());
+         source.alreadyRunThisTick.stream().filter(tickInsideBB).forEach(ticksToAdd::add);
+         source.toRunThisTick.stream().filter(tickInsideBB).forEach(ticksToAdd::add);
+-        source.forContainersInArea(area, (pos, container) -> container.getAll().filter(tickInsideBB).forEach(ticksToAdd::add));
++        source.forContainersInArea(area, (pos, container) -> container.getAll().filter(tickInsideBB).map(t -> container.truvapaper$delay == 0 ? t : truvapaper$at(t, t.triggerTick() + container.truvapaper$delay)).forEach(ticksToAdd::add)); // TruvaPaper
+         LongSummaryStatistics info = ticksToAdd.stream().mapToLong(ScheduledTick::subTickOrder).summaryStatistics();
+         long minSubTick = info.getMin();
+         long maxSubTick = info.getMax();

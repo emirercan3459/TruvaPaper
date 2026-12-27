@@ -46,6 +46,8 @@ elif S == "skyblock":
     tick("t"); setup.append("scoreboard objectives add bench dummy")
     load += [f"summon {['cow','sheep','chicken'][k%3]} {4+(k%20)*6} -60 {70+(k//20)*3} {NBT}" for k in range(300)]
     check.append("execute if block 0 -60 0 hopper")
+elif S == "mine":
+    pass  # her sey eklentide: bench/plugin/MineTest.java
 elif S == "box":
     ids = ["cobblestone", "coal", "raw_iron", "raw_gold", "diamond", "redstone", "lapis_lazuli", "emerald"]
     lines = ["scoreboard players add t bench 1"]
@@ -125,6 +127,8 @@ elif S == "worlds":
         setup.append(e + "forceload add 0 0 63 63")
         load += [e + f"summon {MOBS[k%6]} {2+(k%15)*4} -60 {2+(k//15)*6} {NBT}" for k in range(150)]
     check.append("execute if entity @e[type=!player]")
+elif S in ("islands", "sfarm"):
+    check = [] # Eklenti kendisi kurar: bench/islands.sh, bench/farm.sh
 else:
     sys.exit(f"bilinmeyen senaryo: {S}")
 for n, l in (("setup", setup), ("load", load), ("check", check)): write(f"{D}/{n}.txt", "\n".join(l) + "\n")

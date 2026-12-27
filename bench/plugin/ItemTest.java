@@ -29,7 +29,7 @@ final class ItemTest {
     private void step() {
         this.tick++;
         for (final Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getInventory().getItemInMainHand().isEmpty()) for (int i = 0; i < SLOTS.length; i++) player.getInventory().setItem(SLOTS[i], this.item(TYPES[i]));
+            if (player.getInventory().getItemInMainHand().isEmpty()) for (int i = 0; i < SLOTS.length; i++) player.getInventory().setItem(SLOTS[i], item(this.plugin, TYPES[i]));
             final ItemStack pick = player.getInventory().getItemInMainHand();
             final ItemMeta meta = pick.getItemMeta();
             ((Damageable) meta).setDamage(this.tick % 1000);
@@ -40,14 +40,14 @@ final class ItemTest {
         }
     }
 
-    private ItemStack item(final Material type) {
+    static ItemStack item(final TruvaBench plugin, final Material type) {
         final ItemStack item = new ItemStack(type);
         final ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text("Efsanevi Maden Esyasi"));
         meta.lore(java.util.stream.IntStream.range(0, 12).mapToObj(i -> (Component) Component.text("Buyu " + i + ": seviye " + i * 7 + ", blok kirinca ek kazanc verir").color(net.kyori.adventure.text.format.TextColor.color(0xf3f3a0))).toList());
         for (final Enchantment enchantment : List.of(Enchantment.EFFICIENCY, Enchantment.UNBREAKING, Enchantment.FORTUNE, Enchantment.MENDING)) meta.addEnchant(enchantment, 10, true);
         meta.setCustomModelData(1);
-        for (int i = 0; i < 8; i++) meta.getPersistentDataContainer().set(new NamespacedKey(this.plugin, "veri" + i), PersistentDataType.STRING, new UUID(i, type.ordinal()).toString());
+        for (int i = 0; i < 8; i++) meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "veri" + i), PersistentDataType.STRING, new UUID(i, type.ordinal()).toString());
         item.setItemMeta(meta);
         return item;
     }

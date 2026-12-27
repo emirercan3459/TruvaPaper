@@ -10,7 +10,7 @@
 +            return truvapaper$findWater(level, pos, null, 0);
 +        }
 +        final BlockPos[] hints = serverLevel.truvapaper$waterHints;
-+        final int index = pos.getX() >> 2 & 31 | (pos.getZ() >> 2 & 31) << 5;
++        final int index = pos.getX() >> 2 & 15 | (pos.getZ() >> 2 & 15) << 4 | (pos.getY() & 31) << 8; // farms are often built on many floors
 +        final BlockPos hint = hints[index];
 +        if (hint != null && Math.abs(hint.getX() - pos.getX()) <= 4 && Math.abs(hint.getZ() - pos.getZ()) <= 4
 +            && (hint.getY() == pos.getY() || hint.getY() == pos.getY() + 1)

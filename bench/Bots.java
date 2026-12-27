@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.*;
  */
 public class Bots {
     static final LongAdder BYTES = new LongAdder(), PACKETS = new LongAdder(), ITEM_BYTES = new LongAdder(), ITEMS = new LongAdder();
+    static final LongAdder[] TYPES = java.util.stream.Stream.generate(LongAdder::new).limit(256).toArray(LongAdder[]::new); // MB, paket turune gore
     static final AtomicInteger PLAYING = new AtomicInteger();
 
     public static void main(String[] a) throws Exception {
@@ -26,6 +27,7 @@ public class Bots {
         }
         for (Thread t : threads) t.join();
         System.out.printf("botlar: %d/%d girdi, %.1f MB, %d paket%n", PLAYING.get(), n, BYTES.sum() / 1e6, PACKETS.sum());
+        System.out.println("en buyuk paketler (MB): " + java.util.stream.IntStream.range(0, 256).boxed().sorted((x, y) -> Long.compare(TYPES[y].sum(), TYPES[x].sum())).limit(8).map(i -> String.format("0x%02X=%.1f", i, TYPES[i].sum() / 1e6)).toList());
         if (ITEMS.sum() > 0) System.out.printf("baskalarinin esyasi: %.1f MB, %d paket%n", ITEM_BYTES.sum() / 1e6, ITEMS.sum());
         System.exit(0);
     }
@@ -51,7 +53,7 @@ public class Bots {
             while (true) { int b = (count ? cur : in).readUnsignedByte(); if (count) left--; v |= (b & 127) << s; s += 7; if (b < 128) return v; }
         }
         int next() throws IOException {
-            cur.skipNBytes(left); cur = in; left = length = var(false); BYTES.add(length); PACKETS.increment();
+            cur.skipNBytes(left); cur = in; left = length = var(false); BYTES.add(length); PACKETS.increment(); int whole = length;
             if (compressed) {
                 int size = var(true);
                 if (size > 0) {
@@ -60,7 +62,8 @@ public class Bots {
                     cur = new DataInputStream(new ByteArrayInputStream(data)); left = size;
                 }
             }
-            return var(true);
+            int packet = var(true); if (packet < 256) TYPES[packet].add(whole);
+            return packet;
         }
         byte[] rest() throws IOException { byte[] d = new byte[left]; cur.readFully(d); left = 0; return d; }
         IOException kicked(String at) throws IOException { return new IOException(at + ": " + new String(rest(), StandardCharsets.UTF_8).replaceAll("[^ -~]", "")); }

@@ -1,5 +1,13 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
+@@ -238,6 +_,7 @@
+     }
+ 
+     // Paper start - Optional per player mob spawns
++    public final Consumer<Entity> truvapaper$countMob = this::updatePlayerMobTypeMap; // TruvaPaper
+     public void updatePlayerMobTypeMap(final Entity entity) {
+         if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
+             return;
 @@ -1106,7 +_,33 @@
          this.iteratingTrackerEntities = false;
      }

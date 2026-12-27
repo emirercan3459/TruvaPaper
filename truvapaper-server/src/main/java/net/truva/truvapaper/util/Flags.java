@@ -23,6 +23,17 @@ public final class Flags {
     /** -Dtruvapaper.waterHint.verify=true searches anyway and compares. */
     public static final Verify WATER_HINT_VERIFY = Boolean.getBoolean("truvapaper.waterHint.verify") ? new Verify("water hint") : null;
 
+    /** No search for the nearest biome cell where there is only one biome around. */
+    public static final boolean FLAT_BIOME = on("flatBiome");
+    /** -Dtruvapaper.flatBiome.verify=true searches anyway and compares. */
+    public static final Verify FLAT_BIOME_VERIFY = Boolean.getBoolean("truvapaper.flatBiome.verify") ? new Verify("flat biome") : null;
+    /** Crops roll the dice first and look at the blocks around only if they may grow. */
+    public static final boolean ROLL_FIRST = on("rollFirst");
+    /** -Dtruvapaper.rollFirst.verify=true looks at them anyway and checks that the crop would not have grown. */
+    public static final Verify ROLL_FIRST_VERIFY = Boolean.getBoolean("truvapaper.rollFirst.verify") ? new Verify("roll first") : null;
+    /** Mob spawning makes its callbacks once per tick, not for every chunk and kind of mob. */
+    public static final boolean REUSE_SPAWN_CALLBACKS = on("reuseSpawnCallbacks");
+
     private Flags() {}
 
     private static boolean on(final String name) {

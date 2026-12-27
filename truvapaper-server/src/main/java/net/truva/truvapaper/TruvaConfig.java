@@ -45,8 +45,13 @@ public final class TruvaConfig {
         add("directSnapshot", "true", "Eklenti sandık veya hopper kopyası isteyince kaydedip geri okumak yerine doğrudan kopyala");
         add("fastGrass", "true", "Çim yayılırken her deneme için konum nesnesi üretme, taban bloğunu bir kez ara");
         add("waterHint", "true", "Tarla suyu önce en son bulunduğu yerde arasın");
+        add("flatBiome", "true", "Çevrede tek biyom varsa en yakın biyom hücresini arama");
+        add("rollFirst", "true", "Ekin önce zar atsın, büyüyemeyecekse çevresindeki bloklara bakmasın");
+        add("reuseSpawnCallbacks", "true", "Mob doğurmada her chunk için yeni nesne üretme");
         add("minimalItems", "false", "Oyuncuların elindeki ve üstündeki eşyaları diğer oyunculara yalnızca görünen kısmıyla gönder, görünen kısım değişmediyse hiç gönderme. Oyuncunun kendi envanteri değişmez");
         add("minimalItems.keep", net.truva.truvapaper.network.MinimalItemsStandard.KEEP, "minimalItems: gönderilecek parçalar. Bir eklenti veya kaynak paketi başka parçaya bakıyorsa ekle: lore, damage, enchantments, count (adet), custom_data (bütün eklenti verisi), custom_data/itemsadder (yalnızca o anahtar)");
+        add("fairRegions", "false", "DENEYSEL: sunucu yetişemeyince ağır bölgeyi (örneğin farmı çok büyük ada) yavaşlat, diğerleri 20 TPS kalsın. parallel-world-ticking ile birlikte çalışmaz");
+        add("fairRegions.target", "40", "fairRegions: bir tick en çok kaç milisaniye sürsün (5-50)");
         add("worldThreads", "false", "DENEYSEL, gerçek sunucuda açma: yavaş dünya diğerlerini bekletmez. leaf-global.yml'de parallel-world-ticking de açık olmalı");
         add("worldThreads.patience", "40", "Yavaş dünyaların en çok kaç milisaniye bekleneceği (0-50)");
     }

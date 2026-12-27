@@ -1,0 +1,24 @@
+--- a/net/minecraft/server/level/ServerChunkCache.java
++++ b/net/minecraft/server/level/ServerChunkCache.java
+@@ -190,6 +_,13 @@
+ 
+         java.util.Objects.checkFromToIndex(0, size, raw.length);
+         for (int i = 0; i < size; ++i) {
++            // TruvaPaper start - fair time for regions
++            if (world.truvapaper$fair != null) {
++                final long key = raw[i].getPos().pack();
++                if (!world.truvapaper$fair.blocksTick(key)) continue;
++                world.truvapaper$fair.count(key);
++            }
++            // TruvaPaper end
+             world.tickChunk(raw[i], randomTickSpeed);
+ 
+             // call mid-tick tasks for chunk system
+@@ -199,6 +_,7 @@
+                 continue;
+             }
+         }
++        if (world.truvapaper$fair != null) world.truvapaper$fair.leave(); // TruvaPaper
+     }
+     // Paper end - chunk tick iteration optimisations
+ 

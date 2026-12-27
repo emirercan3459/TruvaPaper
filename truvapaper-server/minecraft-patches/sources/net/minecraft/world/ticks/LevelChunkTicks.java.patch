@@ -1,0 +1,28 @@
+--- a/net/minecraft/world/ticks/LevelChunkTicks.java
++++ b/net/minecraft/world/ticks/LevelChunkTicks.java
+@@ -16,6 +_,7 @@
+ 
+ public class LevelChunkTicks<T> implements TickContainerAccess<T>, SerializableTickContainer<T>, ca.spottedleaf.moonrise.patches.chunk_system.ticks.ChunkSystemLevelChunkTicks { // Paper - rewrite chunk system
+     private static final Comparator<ScheduledTick<?>> SUB_TICK_ORDERING = Comparator.comparingLong(ScheduledTick::subTickOrder);
++    long truvapaper$delay; // TruvaPaper - ticks this chunk is behind the world, see LevelTicks
+     private final Queue<ScheduledTick<T>> tickQueue = new PriorityQueue<>(ScheduledTick.DRAIN_ORDER);
+     private @Nullable List<SavedTick<T>> pendingTicks;
+     private final Set<ScheduledTick<?>> ticksPerPosition = new ObjectOpenCustomHashSet<>(ScheduledTick.UNIQUE_TICK_HASH);
+@@ -125,7 +_,7 @@
+         sortedTicks.sort(SUB_TICK_ORDERING);
+ 
+         for (ScheduledTick<T> tick : sortedTicks) {
+-            ticks.add(tick.toSavedTick(currentTick));
++            ticks.add(tick.toSavedTick(currentTick - this.truvapaper$delay));
+         }
+ 
+         return ticks;
+@@ -137,7 +_,7 @@
+             int subTickBase = -this.pendingTicks.size();
+ 
+             for (SavedTick<T> pendingTick : this.pendingTicks) {
+-                this.scheduleUnchecked(pendingTick.unpack(currentTick, subTickBase++));
++                this.scheduleUnchecked(pendingTick.unpack(currentTick - this.truvapaper$delay, subTickBase++));
+             }
+         }
+ 

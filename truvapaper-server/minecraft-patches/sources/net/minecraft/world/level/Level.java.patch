@@ -1,8 +1,17 @@
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1602,6 +_,7 @@
+@@ -1595,13 +_,16 @@
+ 
+         int tickedEntities = 0; // Paper - rewrite chunk system
+         // Paper start - Fix MC-117075 use removeAll
++        final net.truva.truvapaper.world.FairRegions fair = net.truva.truvapaper.world.FairRegions.of(this); // TruvaPaper
+         for (int tickerIndex = 0; tickerIndex < this.blockEntityTickers.size(); tickerIndex++) {
+             final TickingBlockEntity ticker = this.blockEntityTickers.get(tickerIndex);
+         // Paper end - Fix MC-117075 use removeAll
+             if (ticker.isRemoved()) {
                  ((org.dreeam.leaf.util.list.BlockEntityTickersList) this.blockEntityTickers).markAsRemoved(tickerIndex); // Paper - Fix MC-117075; use removeAll // SparklyPaper - optimize block entity removals
              } else if (tickBlockEntities /*&& this.shouldTickBlocksAt(ticker.getPos())*/) { // Leaf - remove shouldTickBlocksAt check - duplicate at BoundTickingBlockEntity#tick
++                if (fair != null && ticker instanceof net.minecraft.world.level.chunk.LevelChunk.RebindableTickingBlockEntityWrapper wrapper && !fair.blockEntityTicks(wrapper)) continue; // TruvaPaper
                  ticker.tick();
 +                net.truva.truvapaper.world.WorldThreads.checkpoint(this); // TruvaPaper
                  // Paper start - rewrite chunk system

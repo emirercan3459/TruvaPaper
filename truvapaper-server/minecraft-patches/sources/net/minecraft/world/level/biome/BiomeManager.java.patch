@@ -1,0 +1,48 @@
+--- a/net/minecraft/world/level/biome/BiomeManager.java
++++ b/net/minecraft/world/level/biome/BiomeManager.java
+@@ -82,6 +_,45 @@
+         // Leaf start - Optimized getBiome method - eliminate divisions
+         // any integer & 3 falls in [0,1,2,3]
+         // then the division by 4 result is deterministic [0, 0.25, 0.5, 0.75]
++        // TruvaPaper start - the search below picks one of 8 biome cells, no need for it if all of them are the same
++        final Holder<Biome> only = net.truva.truvapaper.util.Flags.FLAT_BIOME ? this.truvapaper$onlyBiome(x, y, z) : null;
++        if (only != null && net.truva.truvapaper.util.Flags.FLAT_BIOME_VERIFY == null) {
++            return only;
++        }
++        final Holder<Biome> found = this.truvapaper$search(chunk, x, y, z, xMinus2, yMinus2, zMinus2);
++        if (only != null) {
++            net.truva.truvapaper.util.Flags.FLAT_BIOME_VERIFY.check(only == found, (xMinus2 + 2) + " " + (yMinus2 + 2) + " " + (zMinus2 + 2));
++        }
++        return found;
++    }
++
++    private @org.jspecify.annotations.Nullable Holder<Biome> truvapaper$onlyBiome(final int x, final int y, final int z) {
++        if (!(this.noiseBiomeSource instanceof net.minecraft.server.level.ServerLevel level)) {
++            return null;
++        }
++        Holder<Biome> only = null;
++        for (int chunkX = x >> 2; chunkX <= x + 1 >> 2; chunkX++) {
++            for (int chunkZ = z >> 2; chunkZ <= z + 1 >> 2; chunkZ++) {
++                final net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkIfLoaded(chunkX, chunkZ);
++                if (chunk == null) {
++                    return null;
++                }
++                final net.minecraft.world.level.chunk.LevelChunkSection[] sections = chunk.getSections();
++                final int top = Mth.clamp((y + 1 >> 2) - chunk.getMinSectionY(), 0, sections.length - 1);
++                for (int section = Mth.clamp((y >> 2) - chunk.getMinSectionY(), 0, sections.length - 1); section <= top; section++) {
++                    final Holder<Biome> biome = sections[section].truvapaper$onlyBiome();
++                    if (biome == null || only != null && only != biome) {
++                        return null;
++                    }
++                    only = biome;
++                }
++            }
++        }
++        return only;
++    }
++
++    private Holder<Biome> truvapaper$search(final net.minecraft.world.level.chunk.@org.jspecify.annotations.Nullable LevelChunk chunk, final int x, final int y, final int z, final int xMinus2, final int yMinus2, final int zMinus2) {
++        // TruvaPaper end
+         double quartX = QUART_OFFSETS[xMinus2 & 3];
+         double quartY = QUART_OFFSETS[yMinus2 & 3];
+         double quartZ = QUART_OFFSETS[zMinus2 & 3];

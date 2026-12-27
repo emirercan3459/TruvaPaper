@@ -2,4 +2,5 @@ name: FarmerTest
 version: "1"
 main: bench.FarmerTest
 api-version: "1.21"
-depend: [Farmer, BentoBox, Vault]
+depend: [Farmer, Vault]
+softdepend: [BentoBox, SuperiorSkyblock2]

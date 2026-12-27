@@ -1,0 +1,17 @@
+--- a/net/minecraft/world/level/chunk/LevelChunkSection.java
++++ b/net/minecraft/world/level/chunk/LevelChunkSection.java
+@@ -304,6 +_,14 @@
+         return this.states.maybeHas(predicate);
+     }
+ 
++    // TruvaPaper start
++    /** The biome of this section if there is only one. */
++    public @org.jspecify.annotations.Nullable Holder<Biome> truvapaper$onlyBiome() {
++        final PalettedContainer.Data<Holder<Biome>> data = this.biomes.data;
++        return data.storage() instanceof net.minecraft.util.ZeroBitStorage ? data.palette().valueFor(0) : null;
++    }
++    // TruvaPaper end
++
+     public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
+         return this.biomes.get(quartX, quartY, quartZ);
+     }

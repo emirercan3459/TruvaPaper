@@ -1,0 +1,22 @@
+--- a/net/minecraft/world/level/NaturalSpawner.java
++++ b/net/minecraft/world/level/NaturalSpawner.java
+@@ -267,8 +_,8 @@
+             }
+             if (canSpawn) {
+                 // Paper PR start - throttle failed spawn attempts
+-                int spawnCount = spawnCategoryForChunk(mobCategory, level, chunk, state::canSpawn, state::afterSpawn,
+-                    maxSpawns, level.paperConfig().entities.spawning.perPlayerMobSpawns ? level.getChunkSource().chunkMap::updatePlayerMobTypeMap : null, generator); // Leaf - optimize mob spawning
++                int spawnCount = spawnCategoryForChunk(mobCategory, level, chunk, net.truva.truvapaper.util.Flags.REUSE_SPAWN_CALLBACKS ? state.truvapaper$canSpawn : state::canSpawn, net.truva.truvapaper.util.Flags.REUSE_SPAWN_CALLBACKS ? state.truvapaper$afterSpawn : state::afterSpawn, // TruvaPaper
++                    maxSpawns, level.paperConfig().entities.spawning.perPlayerMobSpawns ? net.truva.truvapaper.util.Flags.REUSE_SPAWN_CALLBACKS ? level.getChunkSource().chunkMap.truvapaper$countMob : level.getChunkSource().chunkMap::updatePlayerMobTypeMap : null, generator); // TruvaPaper // Leaf - optimize mob spawning
+                 if (spawnCount == 0) {
+                     chunk.failedSpawnAttempts[mobCategory.ordinal()]++;
+                 } else {
+@@ -867,6 +_,8 @@
+     // Leaf end - optimize mob spawning
+ 
+     public static class SpawnState {
++        final NaturalSpawner.SpawnPredicate truvapaper$canSpawn = this::canSpawn; // TruvaPaper - do not make them for every chunk and category
++        final NaturalSpawner.AfterSpawnCallback truvapaper$afterSpawn = this::afterSpawn; // TruvaPaper
+         private final int spawnableChunkCount;
+         private final Object2IntOpenHashMap<MobCategory> mobCategoryCounts;
+         private final PotentialCalculator spawnPotential;

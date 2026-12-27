@@ -41,6 +41,14 @@
                  if (level.getChunkSource().pollTask()) {
                      ret = true; // Paper - force execution of all worlds, do not just bias the first
                  }
+@@ -1677,6 +_,7 @@
+     protected void tickServer(final BooleanSupplier haveTime) {
+         org.spigotmc.WatchdogThread.tick(); // Spigot
+         long nano = Util.getNanos();
++        if (net.truva.truvapaper.world.FairRegions.ENABLED) net.truva.truvapaper.world.FairRegions.beginTick(this); // TruvaPaper
+         int emptyTickThreshold = this.pauseWhenEmptySeconds() * 20;
+         this.removeDisabledPluginsBlockingSleep(); // Paper - API to allow/disallow tick sleeping
+         if (emptyTickThreshold > 0) {
 @@ -1738,7 +_,7 @@
                  this.saveGlobalData(false);
              }
@@ -50,6 +58,14 @@
                      level.saveIncrementally(fullSave);
                  }
              }
+@@ -1758,6 +_,7 @@
+         this.server.spark.tickEnd(((double)(endTime - this.currentTickStart) / 1000000D)); // Paper - spark
+         profiler.push("tallying");
+         long tickTime = Util.getNanos() - nano;
++        if (net.truva.truvapaper.world.FairRegions.ENABLED) net.truva.truvapaper.world.FairRegions.endTick(this, tickTime); // TruvaPaper
+         int tickIndex = this.tickCount % 100;
+         this.aggregatedTickTimesNanos = this.aggregatedTickTimesNanos - this.tickTimesNanos[tickIndex];
+         this.aggregatedTickTimesNanos += tickTime;
 @@ -1771,6 +_,10 @@
          ProfilerFiller profiler = Profiler.get();
          profiler.push("tick");

@@ -10,6 +10,7 @@
 # BOTS=n: gercek ag baglantisiyla n bot oyuncu girer ve yurur (bench/Bots.java)
 # PLUGIN=1 test eklentisini yukler (bench/plugin). LEAFCFG=<sed ifadesi> leaf-global.yml dosyasini degistirir
 # ADD="a.jar b.jar": baska eklentileri de yukler. COMPRESS=256: ag sikistirmasi
+# READY=metin: isinmadan once gunlukte bu metni bekler
 # PREP=betik: eklentilerden sonra test klasorunu hazirlar (bench/farmer/prep.sh)
 # RANGES=n: entity uyandirma mesafesi (varsayilan 0 = hep uyanik). PORT: ayni anda birden cok dogrulama icin
 # JFR=1 profil alir. WARM/TICKS tick sayisi. Moblar olmez, dogmaz: yuk sabit kalir. Yalnizca 127.0.0.1 dinler.
@@ -69,9 +70,10 @@ if [ -n "${WTEST:-}" ]; then # Bagimsiz dunya testi: sprint yok, TruvaBench'teki
   for b in $(seq 0 $((${BOTS:-0}/2-1))); do echo "execute in ${SLOWWORLD} run tp Bot$b 8 -60 8"; done >&3
   waitfor 'DUNYA TPS' 1 ${WAIT:-140} || { echo "DUNYA TESTI BITMEDI"; "$(dirname "$JAVA")/jstack" $PID > stack.txt; }
   echo stop >&3; exec 3>&-; for _ in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 0.5; done; kill $PID 2>/dev/null && echo "KAPANMADI"; trap - EXIT
-  [ -n "${BOTS:-}" ] && { wait $BP; tail -2 bots.log; }
+  [ -n "${BOTS:-}" ] && { wait $BP; tail -3 bots.log; }
   echo "== $TAG"; grep -E 'DUNYA|HATA|BEKLEME|verify: checked' out.log | cut -c1-900; grep -E 'ERROR|Exception' out.log | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-220 | sort | uniq -c | sort -rn | head -8; exit 0
 fi
+[ -n "${READY:-}" ] && { waitfor "$READY" 1 400 || { echo "hazir olmadi: $READY"; exit 1; }; }
 cpu() { awk '{print $14+$15}' /proc/$PID/stat; }
 echo "tick sprint $WARM" >&3; waitfor 'Sprint completed' 1 500 || { echo "isinma bitmedi"; exit 1; }
 [ -n "${JFR:-}" ] && "$(dirname "$JAVA")/jcmd" $PID JFR.start name=b settings=profile filename="$D/rec.jfr" >/dev/null
@@ -81,8 +83,8 @@ echo "tick sprint $TICKS" >&3; waitfor 'Sprint completed' 2 500 || { echo "olcum
 C1=$(cpu); G1=$(wc -l < gc.log); H1=$(heap)
 [ -n "${BOTS:-}" ] && { kill -0 $BP 2>/dev/null || echo "botlar olcum bitmeden dustu"; }
 cat check.txt >&3; sleep 1; echo stop >&3; exec 3>&-; wait $PID; trap - EXIT
-[ -n "${BOTS:-}" ] && { wait $BP; tail -2 bots.log; }
+[ -n "${BOTS:-}" ] && { wait $BP; tail -3 bots.log; }
 echo "== $TAG ($S)"
-sed 's/\x1b\[[0-9;]*m//g' out.log | grep -E 'Sprint completed|Test passed|Test failed|Unknown or|Incorrect|Exception|verify:|mismatch|ERROR|PISTON TESTI' | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-200 | sort | uniq -c | sort -rn | head -60
+sed 's/\x1b\[[0-9;]*m//g' out.log | grep -E 'Sprint completed|Test passed|Test failed|Unknown or|Incorrect|Exception|verify:|mismatch|ERROR|PISTON TESTI|DUNYA PISTON' | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-200 | sort | uniq -c | sort -rn | head -60
 awk -v d=$((C1-C0)) -v t=$TICKS 'BEGIN{printf "CPU: %.2f ms/tick\n", d*10/t}'
 sed -n "$((G0+1)),${G1}p" gc.log | grep -oE 'Pause.* [0-9]+M->[0-9]+M\([0-9]+M\) [0-9.]+ms' | awk -v h=$(((H1-H0)/1024)) '{split($(NF-1),a,/M->|M\(/); ms=$NF; sub("ms","",ms); al+=a[1]-a[2]; n++; t+=ms; if(ms+0>mx)mx=ms+0} END{printf "GC: %d duraklama, toplam %.1f ms, en uzun %.1f ms, cop ~%d MB\n",n,t,mx,al+h}'

@@ -52,7 +52,7 @@ All patches, failed attempts and open questions are in the [work report](GECE-RA
 
 ### Experimental, off by default
 
-**Fair islands** (`fairRegions`, in development, not in this repository yet): groups of chunks that touch each other form a region. While the server keeps up, nothing changes. When it does not, the time of a tick is shared fairly, so only the heavy island slows down. Everything stays on the main thread, so plugins still see a single thread.
+**Fair islands** (`fairRegions`, in development): groups of chunks that touch each other form a region. While the server keeps up, nothing changes. When it does not, the time of a tick is shared fairly, so only the heavy island slows down. Everything stays on the main thread, so plugins still see a single thread.
 
 | First test: 10 real skyblock islands, 4000 mobs on one | Heavy island | Other 9 islands |
 |---|---|---|

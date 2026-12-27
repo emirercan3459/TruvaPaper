@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/level/chunk/LevelChunk.java
++++ b/net/minecraft/world/level/chunk/LevelChunk.java
+@@ -1097,6 +_,7 @@
+ 
+     public static class RebindableTickingBlockEntityWrapper implements TickingBlockEntity { // Leaves - Lithium Sleeping Block Entity - private -> public
+         public TickingBlockEntity ticker; // Leaves - private -> public
++        public long truvapaper$pass; // TruvaPaper - last region tick
+         private BlockPos cachedPos; // Leaf - Cache tile entity position
+         private @Nullable BlockEntity blockEntityReference = null; // Leaf - Improve BlockEntity ticking isRemoved check
+ 

@@ -1,5 +1,23 @@
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
+@@ -206,8 +_,15 @@
+     private final SleepStatus sleepStatus;
+     private int emptyTime;
+     private final PortalForcer portalForcer;
+-    private final LevelTicks<Block> blockTicks = new LevelTicks<>(this::isPositionTickingWithEntitiesLoaded);
+-    private final LevelTicks<Fluid> fluidTicks = new LevelTicks<>(this::isPositionTickingWithEntitiesLoaded);
++    private final LevelTicks<Block> blockTicks = new LevelTicks<>(this::truvapaper$blocksTick); // TruvaPaper
++    private final LevelTicks<Fluid> fluidTicks = new LevelTicks<>(this::truvapaper$blocksTick); // TruvaPaper
++    // TruvaPaper start - fair time for regions
++    public final net.truva.truvapaper.world.FairRegions truvapaper$fair = net.truva.truvapaper.world.FairRegions.create(this);
++
++    private boolean truvapaper$blocksTick(final long chunk) {
++        return (this.truvapaper$fair == null || this.truvapaper$fair.blocksTick(chunk)) && this.isPositionTickingWithEntitiesLoaded(chunk);
++    }
++    // TruvaPaper end
+     private final PathTypeCache pathTypesByPosCache = new PathTypeCache();
+     private final Set<Mob> navigatingMobs = new ObjectOpenHashSet<>();
+     private volatile boolean isUpdatingNavigations;
 @@ -225,6 +_,11 @@
      private final LevelDebugSynchronizers debugSynchronizers = new LevelDebugSynchronizers(this);
      // Leaf start - SparklyPaper - parallel world ticking
@@ -12,7 +30,23 @@
      public final java.util.concurrent.ConcurrentLinkedQueue<org.dreeam.leaf.async.world.WorldReadRequest> asyncReadRequestQueue;
      private volatile boolean isShuttingDown = false; // Shutdown handling for async reads
      // Leaf end - SparklyPaper - parallel world ticking
-@@ -1143,6 +_,7 @@
+@@ -1075,6 +_,7 @@
+             profiler.pop();
+         }
+ 
++        if (this.truvapaper$fair != null) this.truvapaper$fair.leave(); // TruvaPaper
+         profiler.popPush("raid");
+         if (runs) {
+             this.raids.tick(this);
+@@ -1128,6 +_,7 @@
+                                         entity.stopRiding();
+                                     }
+ 
++                                    if (this.truvapaper$fair != null && !this.truvapaper$fair.entityTicks(entity)) return; // TruvaPaper
+                                     profiler.push("tick");
+                                     // Gale start - Airplane - remove lambda from ticking guard - copied from guardEntityTick
+                                     try {
+@@ -1143,19 +_,22 @@
                                      if (!org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled) // Leaf - SparklyPaper - parallel world ticking (only run mid-tick at the end of each tick / fixes concurrency bugs related to executeMidTickTasks)
                                      this.moonrise$midTickTasks(); // Paper - rewrite chunk system
                                      // Gale end - Airplane - remove lambda from ticking guard - copied from guardEntityTick
@@ -20,12 +54,62 @@
                                      profiler.pop();
                                  }
                              }
+                         }
+                     }
+                 );
++            if (this.truvapaper$fair != null) this.truvapaper$fair.entitiesDone(); // TruvaPaper
+             if (this.paperConfig().unsupportedSettings.ticking.blockEntities) { // Paper - option to disable ticking
+             profiler.popPush("blockEntities");
+             this.tickBlockEntities();
+             profiler.pop();
+             } // Paper - option to disable ticking
++            if (this.truvapaper$fair != null) this.truvapaper$fair.blockEntitiesDone(); // TruvaPaper
+             this.spigotConfig.currentPrimedTnt = 0; // Spigot
+-        }
++        } else if (this.truvapaper$fair != null) { this.truvapaper$fair.entitiesDone(); this.truvapaper$fair.blockEntitiesDone(); } // TruvaPaper
+ 
+         profiler.push("entityManagement");
+         // Paper - rewrite chunk system
 @@ -1208,6 +_,8 @@
      public final BlockPos.MutableBlockPos POS_CACHE = new BlockPos.MutableBlockPos(); // Leaf - Reduce optimiseRandomTick new BlockPos instance create
  
      // Paper start - optimise random ticking
-+    public final BlockPos[] truvapaper$waterHints = new BlockPos[32 * 32]; // TruvaPaper - where farmland found water
++    public final BlockPos[] truvapaper$waterHints = new BlockPos[16 * 16 * 32]; // TruvaPaper - where farmland found water
 +
      private void optimiseRandomTick(final LevelChunk chunk, final int tickSpeed) {
          final LevelChunkSection[] sections = chunk.getSections();
          final int minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection((ServerLevel)(Object)this);
+@@ -1660,6 +_,7 @@
+     public net.minecraft.world.level.material.FlowingFluid.SlopeDistanceNodeDeque slopeDistanceCacheQueue = new net.minecraft.world.level.material.FlowingFluid.SlopeDistanceNodeDeque();
+     // Leaf end - Use BFS on getSlopeDistance
+     private void tickFluid(final BlockPos pos, final Fluid type) {
++        if (this.truvapaper$fair != null) this.truvapaper$fair.count(ChunkPos.pack(pos)); // TruvaPaper
+         BlockState blockState = this.getBlockState(pos);
+         FluidState fluidState = blockState.getFluidState();
+         if (fluidState.is(type)) {
+@@ -1677,6 +_,7 @@
+     }
+ 
+     private void tickBlock(final BlockPos pos, final Block type) {
++        if (this.truvapaper$fair != null) this.truvapaper$fair.count(ChunkPos.pack(pos)); // TruvaPaper
+         BlockState state = this.getBlockState(pos);
+         if (state.is(type)) {
+             state.tick(this, pos, this.random);
+@@ -2365,7 +_,8 @@
+ 
+         while (!this.blockEvents.isEmpty()) {
+             BlockEventData eventData = this.blockEvents.removeFirst();
+-            if (this.shouldTickBlocksAt(eventData.pos())) {
++            if (this.shouldTickBlocksAt(eventData.pos()) && (this.truvapaper$fair == null || this.truvapaper$fair.blocksTick(ChunkPos.pack(eventData.pos())))) { // TruvaPaper
++                if (this.truvapaper$fair != null) this.truvapaper$fair.count(ChunkPos.pack(eventData.pos())); // TruvaPaper
+                 if (this.doBlockEvent(eventData)) {
+                     this.server
+                         .getPlayerList()
+@@ -2385,6 +_,7 @@
+         }
+ 
+         this.blockEvents.addAll(this.blockEventsToReschedule);
++        if (this.truvapaper$fair != null) this.truvapaper$fair.leave(); // TruvaPaper
+     }
+ 
+     private boolean doBlockEvent(final BlockEventData eventData) {

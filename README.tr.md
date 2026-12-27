@@ -52,7 +52,7 @@ Bütün yamalar, başarısız denemeler ve açık sorular [çalışma raporunda]
 
 ### Deneysel, varsayılan olarak kapalı
 
-**Adil adalar** (`fairRegions`, geliştiriliyor, henüz bu depoda değil): Birbirine değen chunk grupları bir bölge olur. Sunucu yetiştiği sürece hiçbir şey değişmez. Yetişemeyince tick süresi adil paylaştırılır ve yalnızca ağır ada yavaşlar. Her şey ana thread'de kaldığı için eklentiler yine tek thread görür.
+**Adil adalar** (`fairRegions`, geliştiriliyor): Birbirine değen chunk grupları bir bölge olur. Sunucu yetiştiği sürece hiçbir şey değişmez. Yetişemeyince tick süresi adil paylaştırılır ve yalnızca ağır ada yavaşlar. Her şey ana thread'de kaldığı için eklentiler yine tek thread görür.
 
 | İlk test: 10 gerçek skyblock adası, birinde 4000 mob | Ağır ada | Diğer 9 ada |
 |---|---|---|
