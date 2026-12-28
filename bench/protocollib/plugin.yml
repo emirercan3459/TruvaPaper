@@ -1,0 +1,5 @@
+name: ProtokolTest
+version: 1
+main: protokol.ProtokolTest
+api-version: '1.21'
+depend: [ProtocolLib]

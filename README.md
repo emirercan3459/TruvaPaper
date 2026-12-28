@@ -71,6 +71,10 @@ All patches, failed attempts and open questions are in the [work report](GECE-RA
 | Waiting for all worlds | 6.4 TPS | 6.4 TPS |
 | Independent | 5.0 TPS | **20 TPS** |
 
+## Download
+
+Test builds are under [Releases](https://github.com/emirercan3459/TruvaPaper/releases). They are pre-releases: back up your worlds first, because worlds opened with 26.3 cannot go back to an older version.
+
 ## Build
 
 Needs Java 25 and Git.

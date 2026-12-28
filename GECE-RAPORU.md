@@ -56,7 +56,8 @@ Makinenin hızı koşular arasında %25'e kadar oynadı: her zaman açık/kapal�
 | Değişmeyen konum ve hız için yeni nesne üretme (`reusePositions`) | `Entity.java` | Kalabalık mob, üçer tur: çöp 4,32 → 3,76 GB (**%13 az**, bütün turlarda ayrı), tick'te gösterilebilir fark yok. Dokuz senaryo temiz |
 | **Geri alınan:** yanma/görünmezlik işaretlerinin kopyasını entity'de tutmak (`flagsCopy`) | – | 101 milyon kontrolde 0 fark, ama box 6,87 → 6,81 ms: kazanç yok |
 | **Geri alınan:** entity kutularının kaba kopyasını bellekte yan yana tutup uzaktakileri açmadan elemek (`entityBoxes`) | – | 271 milyon elemede 0 yanlış. Üçer tur: çiftlik 14,95 → 14,92 ms, kalabalık mob 14,86 → 14,67 ms: kazanç gösterilemedi. Sıkışık çiftlikte adayların çoğu gerçekten yakında |
-| Ağ thread'ini her pakette uyandırma (`lazyPackets`) | commit 37597e0 | Küçük kazanç: tick box %3 ve %5, mob %1 ve %2 az; CPU aynı. Doğrulama modu yok. **ViaVersion, ProtocolLib ve PacketEvents ile henüz denenmedi**, sorun çıkarsa önce bu ikisini kapat |
+| **Geri alınan:** bloğun köylüyle ilgisini bloğun kendisine yazmak (`poiField`) | – | 3,8 milyon kontrolde 0 fark, ama üçer tur: 5,80 / 6,03 / 5,83 → 6,65 / 5,99 / 5,44 ms: kazanç gösterilemedi |
+| Ağ thread'ini her pakette uyandırma (`lazyPackets`) | commit 37597e0 | Küçük kazanç: tick box %3 ve %5, mob %1 ve %2 az; CPU aynı. Doğrulama modu yok. ViaVersion, ViaBackwards, ProtocolLib ve PacketEvents ile 20 botla denendi: eklentinin saydığı paketler botlara ulaşanla aynı, hata yok, sorun çıkarsa önce bu ikisini kapat |
 | Konum çubuğunda kimin kimi bildiğini hash tablosu yerine düz dizide tut (`waypointSlots`, `waypointBatch` açık olmalı); izleyicileri sıralarken her numarayı bir kez oku (`sameViewers` ile kapanır) | `WaypointSlots.java`, `ServerWaypointManager.java`, `TrackerBatch.java` | İkisi birlikte, 200 bot, 20 TPS, üçer tur: box 21,2 → 19,4 ms (%9 az), lobi 13,9 → 12,6 ms (%10 az). Altı çiftin altısında yeni jar hızlı, ama turların aralıkları biraz örtüşüyor. CPU farkı gösterilemedi. 3,05 milyon kontrol, 0 fark |
 | Oyuncuyu kimin gördüğünü yalnızca değişebilecekse kontrol et; biri chunk değiştirince bütün dünyayı yeniden kontrol etme (`trackerPlayers`, `trackerSkip` açık olmalı) | `TrackerSkip.java`, `ChunkMap.java`, `RegionizedPlayerChunkLoader.java` | Tek yerde 200 bot, 20 TPS, üçer tur: tick 15,3 → 12,8 ms (**%16 az**, turlar ayrı), CPU 0,60 → 0,55 çekirdek (%7 az). 50 bot, ikişer tur: tick 5,9 → 5,5 ms (küçük), CPU aynı. Eski yamamızda iki kusur vardı: bir oyuncu chunk sınırını geçince bütün varlıklar baştan kontrol ediliyordu; tek oyuncu görüşe girince sonraki tick herkes taranıyordu. İkincisi ayrı kapanmaz, `trackerMovers` ile kapanır. Teste seyirci modu ve kamera geçişleri eklendi. 6,1 milyon kontrol, 0 fark |
 | Oyuncu konum çubuğunu her adımda değil, tick başına bir kez güncelle (`waypointBatch`, `waypointLookup` açık olmalı) | `ServerWaypointManager.java`, `WaypointTransmitter.java` | Tek yerde 200 bot, 20 TPS'te gerçek zamanlı, üçer tur: tick 41,2 → 15,6 ms (**%62 az**), CPU 1,74 → 0,61 çekirdek (%65 az), çubuk paketleri 529 → 121 MB. 50 bot, ikişer tur: tick 7,3 → 6,1 ms (%16 az), CPU 0,33 → 0,25 çekirdek. Sunucu bir hareketi işlerken oyuncuyu birkaç kez ileri geri koyuyor, eski kod her birinde herkese bakıyordu. Doğrulama 1,43 milyon kontrolde 0 fark; ilk sürümde görünen chunk'a geçen oyuncunun kaydı eski türde kalıyordu, düzeltildi. `locator_bar` kuralı kapalı sunucuda etkisi yok |
@@ -85,7 +86,7 @@ Zırh askısı uykusunun sınırları: gövdesi blok içinde olan (halı, yarım
 
 ## Sırada
 1. Dünya prototipi: gerçek eklentilerle deneme, saatler süren koşu, kapalıyken hız ölçümü (5. adım)
-2. ViaVersion ile eski sürümden giren oyuncu, ProtocolLib (güncel sürümü 26.4 istiyor), şifreleme açıkken paket yamaları
+2. ViaVersion ile eski sürümden giren oyuncu, şifreleme açıkken paket yamaları
 3. Fırın gibi diğer blokların kopyası ve `BlockState.update()` hâlâ NBT üzerinden
 4. Paralel mob AI: son profilde AI tick'in %15'i, kazanç sınırı bu. Dünya thread'lerinden sonra
 5. **Kızıltaşsız piston farmı** (kullanıcı istedi): ölçüm testi `S=piston PLUGIN=1 bench/bench.sh ... -Dbench.piston=true`. **Gerçek eklentilerle deneme yapıldı:** `bench/worlds.sh <jar> "ciftci ada"` gerçek Farmer + PistonHarvest + BentoBox + BSkyBlock + PlaceholderAPI kurar, 10 botun her birine ada açar ve adaya pistonlu kamış tarlası koyar. Bağımsız dünyalar açıkken:
@@ -174,3 +175,8 @@ Kullanıcının fikri: Paper/Spigot çağrıları çeviri katmanından geçsin, 
 
 Bilinen zorluklar: dünyada ortak duran veriler (varlık listesi, zamanlanmış tick'ler, rastgele sayı), sınırdan geçen mob, su, redstone ve hopper, doğrudan NMS kullanan eklentiler.
 Başarı ölçütü: birbirinden uzak ada grupları, bir eklenti hepsine dokunurken eşya kaybı ve sahiplik ihlali olmadan ayrı TPS'te kalmalı. Olmazsa bırakılacak. Önce bağımsız dünyalar gerçek eklentilerle denenecek.
+
+## İlk gerçek sunucu (28 Aralık)
+
+- Ana lobide açıldı. İlk jar API sürümünü `26.3.local-SNAPSHOT` yazdığı için NativePackets sunucuyu her açılışta kapattı. Artık derleme numarası `gradle.properties` içinde (`buildNumber`), sürüm `26.3.build.N-alpha`.
+- `/version` Leaf'in derlemeleriyle karşılaştırma yapmıyor, yalnızca kendi sürüm sayfamızı gösteriyor.

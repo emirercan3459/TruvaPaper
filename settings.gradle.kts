@@ -20,7 +20,7 @@ for (name in listOf("truvapaper-api", "truvapaper-server")) {
 gradle.lifecycle.beforeProject {
     val mcVersion = providers.gradleProperty("mcVersion").get().trim()
     val channel = providers.gradleProperty("channel").get().trim()
-    val buildNumber = providers.environmentVariable("BUILD_NUMBER").orNull?.trim()?.toInt()
+    val buildNumber = providers.environmentVariable("BUILD_NUMBER").orElse(providers.gradleProperty("buildNumber")).orNull?.trim()?.toInt()
     version = if (buildNumber == null) {
         "$mcVersion.local-SNAPSHOT"
     } else {
