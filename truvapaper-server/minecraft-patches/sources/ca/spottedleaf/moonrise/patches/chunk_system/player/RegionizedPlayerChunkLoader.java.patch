@@ -27,11 +27,15 @@
              PlatformHooks.get().onChunkUnWatch(this.world, new ChunkPos(chunkX, chunkZ), this.player);
              // Note: Check PlayerChunkSender#dropChunk for other logic
              // Note: drop isAlive() check so that chunks properly unload client-side when the player dies
-@@ -997,6 +_,7 @@
+@@ -996,6 +_,11 @@
+ 
              this.lastChunkX = currentChunkX;
              this.lastChunkZ = currentChunkZ;
++            // TruvaPaper start - skip tracker checks that cannot change anything
++            if (this.lastSendDistance != sendViewDistance || !net.truva.truvapaper.entity.TrackerSkip.PLAYERS) {
++                ++this.world.getChunkSource().chunkMap.truvapaper$trackerEpoch; // the tracking range depends on it. Chunks that are sent or unloaded are counted on their own
++            }
++            // TruvaPaper end - skip tracker checks that cannot change anything
              this.lastSendDistance = sendViewDistance;
-+            ++this.world.getChunkSource().chunkMap.truvapaper$trackerEpoch; // TruvaPaper - skip tracker checks that cannot change anything
              this.lastLoadDistance = loadViewDistance;
              this.lastTickDistance = tickViewDistance;
-             this.canGenerateChunks = canGenerateChunks;

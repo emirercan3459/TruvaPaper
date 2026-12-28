@@ -80,7 +80,10 @@ public final class TruvaBench extends JavaPlugin implements Listener {
             case 4 -> { if (!(entity instanceof Player)) entity.setVisibleByDefault(!entity.isVisibleByDefault()); }
             case 5 -> { if (this.random.nextInt(10) == 0) player.setSendViewDistance(2 + this.random.nextInt(5)); }
             case 6 -> { if (this.random.nextInt(5) == 0) player.teleport(new Location(player.getWorld(), this.random.nextInt(260) - 60, -60, this.random.nextInt(260) - 60)); }
-            case 7 -> { if (this.random.nextInt(5) == 0) player.setGameMode(this.random.nextBoolean() ? GameMode.SPECTATOR : GameMode.CREATIVE); }
+            case 7 -> { // izleyici: oyuncunun kimlere gorunecegi hem modla hem kamerayla degisir
+                if (this.random.nextInt(2) == 0) player.setGameMode(this.random.nextInt(3) == 0 ? GameMode.SPECTATOR : GameMode.CREATIVE);
+                if (player.getGameMode() == GameMode.SPECTATOR) player.setSpectatorTarget(this.random.nextBoolean() && entity != player ? entity : null);
+            }
             case 8 -> { if (!(entity instanceof Player)) entity.teleport(entity.getLocation().add(this.random.nextInt(9) - 4, 0, this.random.nextInt(9) - 4)); }
             default -> {
                 final Entity other = entities.get(this.random.nextInt(entities.size()));

@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -485,6 +_,12 @@
+@@ -485,6 +_,14 @@
  
      public boolean hasTickedAtLeastOnceInNewWorld = false; // Leaf - SparklyPaper - parallel world ticking (fixes bug in DreamResourceReset where the inventory is opened AFTER the player has changed worlds, if you click with the quick tp torch in a chest, because the inventory is opened AFTER the player has teleported)
  
@@ -8,6 +8,8 @@
 +    public net.minecraft.world.phys.@Nullable Vec3 truvapaper$trackerPosition;
 +    public double truvapaper$travelled; // TruvaPaper - blocks moved so far, for the entity tracker
 +    public @Nullable ServerLevel truvapaper$trackerLevel;
++    /** {@link net.truva.truvapaper.entity.TrackerSkip#visibilityState} at the last tracker tick. */
++    public int truvapaper$trackerVisibility;
 +    // TruvaPaper end - skip tracker checks that cannot change anything
 +
      public ServerPlayer(final MinecraftServer server, final ServerLevel level, final GameProfile gameProfile, final ClientInformation clientInformation) {

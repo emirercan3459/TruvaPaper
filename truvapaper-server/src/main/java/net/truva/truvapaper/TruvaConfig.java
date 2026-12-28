@@ -36,6 +36,7 @@ public final class TruvaConfig {
         add("despawnSkip", "true", "Yakınında oyuncu olan mobda silinme kontrolünü kısalt");
         add("trackerSkip", "true", "Görünürlüğü değişemeyecek varlıklarda oyuncu kontrolünü atla");
         add("trackerMovers", "true", "Bir oyuncu hareket edince varlığı görüp görmediğini yalnızca o oyuncu için kontrol et (trackerSkip gerekir)");
+        add("trackerPlayers", "true", "Oyuncuyu kimin gördüğünü yalnızca değişebilecekse kontrol et, biri chunk değiştirince bütün dünyayı yeniden kontrol etme (trackerSkip açık olmalı)");
         add("waypointLookup", "true", "Oyuncu konum çubuğu aramasını hızlandır");
         add("waypointBatch", "true", "Oyuncu konum çubuğunu her adımda değil, tick başına bir kez güncelle (waypointLookup açık olmalı)");
         add("trackerBatch", "true", "Varlık paketlerini ağ thread'ine toplu ver");
