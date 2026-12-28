@@ -43,6 +43,15 @@
      protected void computeSpeed() {
          if (this.lastKnownPosition == null) {
              this.lastKnownPosition = this.position();
+@@ -1726,7 +_,7 @@
+                 return (!(offset <= 0.5) || (flags & org.dreeam.leaf.util.BlockMasks.FENCE_TAG) == 0)
+                     && (flags & org.dreeam.leaf.util.BlockMasks.WALL_TAG) == 0
+                     && (flags & org.dreeam.leaf.util.BlockMasks.FENCE_GATE_CL) == 0
+-                    ? getOnPos.atY(Mth.floor(this.position.y - offset))
++                    ? net.truva.truvapaper.util.Flags.REUSE_POSITIONS && Mth.floor(this.position.y - offset) == getOnPos.getY() ? getOnPos : getOnPos.atY(Mth.floor(this.position.y - offset)) // TruvaPaper - positions do not change, use it again
+                     : getOnPos;
+             }
+         }
 @@ -1799,7 +_,20 @@
          return colliders.isEmpty() ? maxDistance : -Shapes.collide(Direction.Axis.Y, aabb, colliders, -maxDistance);
      }
@@ -127,6 +136,19 @@
                      VoxelShape intersectShape = state.getEntityInsideCollisionShape(level, blockIntersection, this);
                      boolean insideBlock = intersectShape == Shapes.block()
                          || this.collidedWithShapeMovingFrom(from, to, intersectShape.move(new Vec3(blockIntersection))); // Leaf - optimize collidedAlongVector
+@@ -2505,6 +_,12 @@
+ 
+     public void moveRelative(final float speed, final Vec3 input) {
+         Vec3 delta = getInputVector(input, speed, this.getYRot());
++        // TruvaPaper start - adding nothing gives the same movement, except that it turns -0.0 into 0.0
++        if (net.truva.truvapaper.util.Flags.REUSE_POSITIONS && delta == Vec3.ZERO) {
++            final Vec3 movement = this.getDeltaMovement();
++            if (Double.doubleToRawLongBits(movement.x) != Long.MIN_VALUE && Double.doubleToRawLongBits(movement.y) != Long.MIN_VALUE && Double.doubleToRawLongBits(movement.z) != Long.MIN_VALUE) return;
++        }
++        // TruvaPaper end
+         this.setDeltaMovement(this.getDeltaMovement().add(delta));
+     }
+ 
 @@ -5006,7 +_,7 @@
          len = bb.maxZ - bb.minZ;
          if (len < 0) maxZ = minZ;

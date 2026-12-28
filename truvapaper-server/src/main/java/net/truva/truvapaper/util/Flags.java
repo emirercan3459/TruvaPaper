@@ -46,6 +46,8 @@ public final class Flags {
     /** A chunk remembers which of its sections have blocks that tick randomly. */
     public static final boolean TICKING_SECTIONS = on("tickingSections");
     public static final Verify TICKING_SECTIONS_VERIFY = Boolean.getBoolean("truvapaper.tickingSections.verify") ? new Verify("ticking sections") : null;
+    /** No new object for a position or movement that is the same as before. */
+    public static final boolean REUSE_POSITIONS = on("reusePositions");
 
     /** Attributes of an entity are sent only if they differ from what players already know. Changing an item takes them off and puts the same back. */
     public static final boolean SAME_ATTRIBUTES = on("sameAttributes");
