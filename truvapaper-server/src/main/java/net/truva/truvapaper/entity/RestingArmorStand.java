@@ -1,5 +1,6 @@
 package net.truva.truvapaper.entity;
 
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -54,6 +55,7 @@ public final class RestingArmorStand {
     private int fireTicks;
     private final BlockState[] floor = new BlockState[MAX_FLOOR];
     private int floorSize;
+    private Optional<BlockPos> support = Optional.empty();
 
     /** Something that can influence physics was changed from outside. */
     public void disturb() {
@@ -98,15 +100,22 @@ public final class RestingArmorStand {
                 || !RestingCollision.isBlockedByFloor(entity, this.box, speed) || !this.scanFloor(entity.level(), true)) {
                 return;
             }
+            // Moved away and back between two ticks, the entity can still remember the block it stood on elsewhere
+            final Optional<BlockPos> below = entity.level().findSupportingBlock(entity, new AABB(this.box.minX, this.box.minY - 1.0E-6, this.box.minZ, this.box.maxX, this.box.minY, this.box.maxZ));
+            if (below.isEmpty() || !below.equals(entity.mainSupportingBlockPos)) {
+                return;
+            }
         } else if (this.onGround && !entity.noPhysics) {
             return; // would still step on the block below
         }
+        this.support = entity.mainSupportingBlockPos;
         this.resting = true;
     }
 
     /** True when a full tick would change nothing. */
     public boolean isResting(final Entity entity) {
         return this.resting && this.sameEntity(entity)
+            && (this.support == entity.mainSupportingBlockPos || this.support.equals(entity.mainSupportingBlockPos))
             && (this.floorSize == 0 || this.scanFloor(entity.level(), false))
             && this.onlyAir(entity);
     }

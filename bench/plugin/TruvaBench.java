@@ -66,6 +66,14 @@ public final class TruvaBench extends JavaPlugin implements Listener {
                 }, 45);
             }
         }
+        for (int i = 0; i < 10; i++) { // git gel: ayni yere donen aski, altindaki blogu eski yerinden hatirlamamali
+            final Entity stand = entities.get(this.random.nextInt(entities.size()));
+            if (!(stand instanceof org.bukkit.entity.ArmorStand) || stand.isInsideVehicle()) continue;
+            final Location home = stand.getLocation();
+            stand.teleport(home.clone().add(this.random.nextInt(9) - 4, 0, this.random.nextInt(9) - 4));
+            final int wait = this.random.nextInt(4);
+            if (wait == 0) stand.teleport(home); else Bukkit.getScheduler().runTaskLater(this, () -> { if (stand.isValid()) stand.teleport(home); }, wait);
+        }
         switch (this.random.nextInt(10)) {
             case 0, 1 -> player.hideEntity(this, entity);
             case 2, 3 -> { if (this.random.nextBoolean()) player.showEntity(this, entity); else entities.forEach(e -> player.showEntity(this, e)); }
