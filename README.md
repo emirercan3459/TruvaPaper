@@ -42,6 +42,7 @@ Each number compares the same server **with and without that one patch** (usuall
 | Armor stands that stand still sleep | Lobby, decoration | tick −46% / −55% |
 | Skip visibility checks that cannot change | Lobby / box / mobs | tick −39% / −24% / −13% or better |
 | Wake up entities around players in one pass | Lobby / mobs | tick −39% / −14% or better |
+| Update the locator bar once per tick instead of on every step | 200 / 50 players in one place, locator bar on | tick −62% / −16%, total CPU −65% / −23% |
 | Items lying on the ground sleep | Box mining | tick −11% / −15% |
 | Send packets of a tick as one buffer | Many players and mobs | total CPU −36% (mobs), −13% / −26% (box) |
 | Hand one packet group to all viewers | Mob farms | tick −7.5% / −10.5%, CPU −21% / −26% |

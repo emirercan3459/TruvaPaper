@@ -14,6 +14,8 @@
 # READY=metin: isinmadan once gunlukte bu metni bekler
 # PREP=betik: eklentilerden sonra test klasorunu hazirlar (bench/farmer/prep.sh)
 # RANGES=n: entity uyandirma mesafesi (varsayilan 0 = hep uyanik). PORT: ayni anda birden cok dogrulama icin
+# REAL=n: isinmadan sonra sprint yerine n saniye normal hizda (20 TPS) olcer. Botlar gercek zamanda yurudugu icin cok oyunculu olcumde
+#   sprint yaniltir: hizli sunucu tick basina daha az hareket isler. n en az 62 olsun, /mspt son 60 saniyeyi verir
 # JFR=1 profil alir. WARM/TICKS tick sayisi. Moblar olmez, dogmaz: yuk sabit kalir. Yalnizca 127.0.0.1 dinler.
 set -u
 export LC_ALL=C
@@ -81,12 +83,16 @@ echo "tick sprint $WARM" >&3; waitfor 'Sprint completed' 1 500 || { echo "isinma
 [ -n "${JFR:-}" ] && "$(dirname "$JAVA")/jcmd" $PID JFR.start name=b settings=profile filename="$D/rec.jfr" >/dev/null
 heap() { "$(dirname "$JAVA")/jcmd" $PID GC.heap_info | grep -oE 'used [0-9]+K' | head -1 | tr -dc 0-9; } # MB hesabi icin KB
 H0=$(heap); C0=$(cpu); G0=$(wc -l < gc.log)
-echo "tick sprint $TICKS" >&3; waitfor 'Sprint completed' 2 500 || { echo "olcum bitmedi"; exit 1; }
-C1=$(cpu); G1=$(wc -l < gc.log); H1=$(heap)
+if [ -n "${REAL:-}" ]; then T0=$(date +%s%N); sleep "$REAL"; C1=$(cpu); T1=$(date +%s%N); echo mspt >&3; sleep 1; echo tps >&3; sleep 1
+else echo "tick sprint $TICKS" >&3; waitfor 'Sprint completed' 2 500 || { echo "olcum bitmedi"; exit 1; }; C1=$(cpu); fi
+G1=$(wc -l < gc.log); H1=$(heap)
 [ -n "${BOTS:-}" ] && { kill -0 $BP 2>/dev/null || echo "botlar olcum bitmeden dustu"; }
 cat check.txt >&3; sleep 1; echo stop >&3; exec 3>&-; wait $PID; trap - EXIT
 [ -n "${BOTS:-}" ] && { wait $BP; tail -3 bots.log; }
 echo "== $TAG ($S)"
 sed 's/\x1b\[[0-9;]*m//g' out.log | grep -E 'Sprint completed|Test passed|Test failed|Unknown or|Incorrect|Exception|verify:|mismatch|ERROR|PISTON TESTI|DUNYA PISTON' | sed 's/^\[[0-9: A-Z]*\]: //' | cut -c1-200 | sort | uniq -c | sort -rn | head -60
-awk -v d=$((C1-C0)) -v t=$TICKS 'BEGIN{printf "CPU: %.2f ms/tick\n", d*10/t}'
+if [ -n "${REAL:-}" ]; then
+  sed 's/\x1b\[[0-9;]*m//g' out.log | grep -A3 -E 'Server tick times|TPS from last' | sed 's/^\[[0-9: A-Z]*\]: //'
+  awk -v d=$((C1-C0)) -v t=$((T1-T0)) 'BEGIN{printf "CPU: %.2f cekirdek (20 TPS, gercek zaman)\n", d*1e7/t}'
+else awk -v d=$((C1-C0)) -v t=$TICKS 'BEGIN{printf "CPU: %.2f ms/tick\n", d*10/t}'; fi
 sed -n "$((G0+1)),${G1}p" gc.log | grep -oE 'Pause.* [0-9]+M->[0-9]+M\([0-9]+M\) [0-9.]+ms' | awk -v h=$(((H1-H0)/1024)) '{split($(NF-1),a,/M->|M\(/); ms=$NF; sub("ms","",ms); al+=a[1]-a[2]; n++; t+=ms; if(ms+0>mx)mx=ms+0} END{printf "GC: %d duraklama, toplam %.1f ms, en uzun %.1f ms, cop ~%d MB\n",n,t,mx,al+h}'

@@ -775,6 +775,19 @@
              if (original != null) otherPlayer.setUUID(original); // Paper - uuid override
          }
  
+@@ -2169,6 +_,12 @@
+         return this.equals(entity) || entity.isVisibleByDefault() ^ (!invertedVisibilityEntities.isEmpty() && this.invertedVisibilityEntities.containsKey(entity.getUniqueId())); // SPIGOT-7312: Can always see self // SparklyPaper - optimize canSee checks
+     }
+ 
++    // TruvaPaper start
++    public boolean truvapaper$hasVisibilityExceptions() {
++        return !this.invertedVisibilityEntities.isEmpty();
++    }
++    // TruvaPaper end
++
+     // SparklyPaper - optimize canSee checks
+     // The check in ChunkMap#updatePlayer already rejects if it is the same entity, so we don't need to check it twice, especially because CraftPlayer's equals check is a bit expensive
+     public boolean canSeeChunkMapUpdatePlayer(org.bukkit.entity.Entity entity) {
 @@ -2191,11 +_,11 @@
      @Override
      public boolean unlistPlayer(@NonNull Player other) {

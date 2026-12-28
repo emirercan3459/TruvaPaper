@@ -48,7 +48,7 @@
                                      profiler.push("tick");
                                      // Gale start - Airplane - remove lambda from ticking guard - copied from guardEntityTick
                                      try {
-@@ -1143,19 +_,22 @@
+@@ -1143,24 +_,28 @@
                                      if (!org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled) // Leaf - SparklyPaper - parallel world ticking (only run mid-tick at the end of each tick / fixes concurrency bugs related to executeMidTickTasks)
                                      this.moonrise$midTickTasks(); // Paper - rewrite chunk system
                                      // Gale end - Airplane - remove lambda from ticking guard - copied from guardEntityTick
@@ -72,6 +72,12 @@
  
          profiler.push("entityManagement");
          // Paper - rewrite chunk system
+         profiler.pop();
+         if (org.dreeam.leaf.config.modules.gameplay.Knockback.useLegacyTrackerTicking) this.getChunkSource().chunkMap.tick(); // Leaf - Use legacy tracker ticking
++        this.waypointManager.truvapaper$flush(); // TruvaPaper
+         profiler.push("debugSynchronizers");
+         if (this.debugSynchronizers.hasAnySubscriberFor(DebugSubscriptions.NEIGHBOR_UPDATES)) {
+             this.neighborUpdater
 @@ -1208,7 +_,18 @@
      public final BlockPos.MutableBlockPos POS_CACHE = new BlockPos.MutableBlockPos(); // Leaf - Reduce optimiseRandomTick new BlockPos instance create
  

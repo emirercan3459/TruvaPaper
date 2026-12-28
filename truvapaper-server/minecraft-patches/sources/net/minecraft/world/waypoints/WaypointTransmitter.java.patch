@@ -1,0 +1,56 @@
+--- a/net/minecraft/world/waypoints/WaypointTransmitter.java
++++ b/net/minecraft/world/waypoints/WaypointTransmitter.java
+@@ -76,6 +_,11 @@
+         void update();
+ 
+         boolean isBroken();
++
++        // TruvaPaper start
++        /** True if {@link #isBroken} and {@link #update} have nothing to do, provided that the receiver may see the source. */
++        boolean truvapaper$isCurrent();
++        // TruvaPaper end
+     }
+ 
+     class EntityAzimuthConnection implements WaypointTransmitter.Connection {
+@@ -99,6 +_,13 @@
+                 || !WaypointTransmitter.isReallyFar(this.source, this.receiver);
+         }
+ 
++        // TruvaPaper start
++        @Override
++        public boolean truvapaper$isCurrent() {
++            return false; // the angle changes with every movement
++        }
++        // TruvaPaper end
++
+         @Override
+         public void connect() {
+             this.receiver.connection.send(ClientboundTrackedWaypointPacket.addWaypointAzimuth(this.source.getUUID(), this.icon, this.lastAngle));
+@@ -152,6 +_,13 @@
+             }
+         }
+ 
++        // TruvaPaper start
++        @Override
++        public boolean truvapaper$isCurrent() {
++            return this.lastPosition == this.source.blockPosition() || this.lastPosition.equals(this.source.blockPosition());
++        }
++        // TruvaPaper end
++
+         @Override
+         public int distanceManhattan() {
+             return this.lastPosition.distManhattan(this.source.blockPosition());
+@@ -175,6 +_,13 @@
+             this.receiver = receiver;
+             this.lastPosition = source.chunkPosition();
+         }
++
++        // TruvaPaper start
++        @Override
++        public boolean truvapaper$isCurrent() {
++            return this.lastPosition.equals(this.source.chunkPosition()) && !WaypointTransmitter.isChunkVisible(this.lastPosition, this.receiver);
++        }
++        // TruvaPaper end
+ 
+         @Override
+         public int distanceChessboard() {
