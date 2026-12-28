@@ -26,6 +26,18 @@
  
      @Deprecated
      public Set<AttributeInstance> getAttributesToUpdate() {
+@@ -68,6 +_,11 @@
+         return clone;
+     }
+ 
++    /** Unlike {@link #getAttributesToUpdate()} this does not take them out. */
++    public boolean truvapaper$updatePending() { // TruvaPaper
++        return !this.attributesToUpdate.isEmpty();
++    }
++
+     public boolean attributeDirty() {
+         return !attributesToSync.isEmpty();
+     }
 @@ -81,10 +_,25 @@
      public int[] getAttributesToSyncIds() {
          int[] clone = ((org.dreeam.leaf.util.map.AttributeInstanceSet) attributesToSync).inner.toIntArray();

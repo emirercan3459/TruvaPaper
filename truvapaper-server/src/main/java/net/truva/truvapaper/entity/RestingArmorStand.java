@@ -85,6 +85,9 @@ public final class RestingArmorStand {
         if (this.disturbed || !this.sameEntity(entity)) {
             return;
         }
+        if (!this.onlyAir(entity)) {
+            return; // speed in water is not the speed after the water is gone
+        }
         if (falls) {
             if (this.movement.x != 0.0 || this.movement.z != 0.0
                 || !RestingCollision.isBlockedByFloor(entity, this.box, this.movement.y) || !this.scanFloor(entity.level(), true)) {
@@ -100,7 +103,11 @@ public final class RestingArmorStand {
     public boolean isResting(final Entity entity) {
         return this.resting && this.sameEntity(entity)
             && (this.floorSize == 0 || this.scanFloor(entity.level(), false))
-            && InsideAir.onlyAir((ServerLevel) entity.level(), this.box.minX, this.box.minY, this.box.minZ, this.box.maxX, this.box.maxY, this.box.maxZ);
+            && this.onlyAir(entity);
+    }
+
+    private boolean onlyAir(final Entity entity) {
+        return InsideAir.onlyAir((ServerLevel) entity.level(), this.box.minX, this.box.minY, this.box.minZ, this.box.maxX, this.box.maxY, this.box.maxZ);
     }
 
     public boolean sameEntity(final Entity entity) {
@@ -111,6 +118,13 @@ public final class RestingArmorStand {
             && this.onGround == entity.onGround()
             && this.fallDistance == entity.fallDistance
             && this.fireTicks == entity.getRemainingFireTicks();
+    }
+
+    /** For the verification message: before and after. */
+    public String describe(final Entity entity) {
+        return "disturbed=" + this.disturbed + " pos=" + this.position + "->" + entity.position() + " move=" + this.movement + "->" + entity.getDeltaMovement()
+            + " box=" + this.box + "->" + entity.getBoundingBox() + " rot=" + this.yRot + "/" + this.xRot + "->" + entity.getYRot() + "/" + entity.getXRot()
+            + " ground=" + this.onGround + "->" + entity.onGround() + " fall=" + this.fallDistance + "->" + entity.fallDistance + " fire=" + this.fireTicks + "->" + entity.getRemainingFireTicks();
     }
 
     private static boolean same(final Vec3 a, final Vec3 b) {

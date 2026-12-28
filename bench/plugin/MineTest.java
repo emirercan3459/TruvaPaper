@@ -38,7 +38,11 @@ final class MineTest implements Listener {
     private void step() {
         if (Bukkit.getOnlinePlayers().isEmpty()) return;
         final World world = Bukkit.getWorlds().getFirst();
-        if (this.tick++ % this.reset == 0) this.fill(world);
+        if (this.tick++ % this.reset == 0) {
+            this.since = 0;
+            if (Boolean.getBoolean("bench.mine.catamines")) { this.resets++; Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "catamines reset testmadeni"); }
+            else this.fill(world);
+        }
         int index = 0;
         for (final Player player : Bukkit.getOnlinePlayers()) {
             final Location at = new Location(world, X + 2.5 + index % 7 * 3, Y + HEIGHT + 1, Z + 2.5 + index / 7 % 7 * 3);
@@ -80,5 +84,20 @@ final class MineTest implements Listener {
         this.broken++;
     }
 
-    void report() { System.out.println("DUNYA PISTON (maden): kirilan " + this.broken + ", yenileme " + this.resets + ", ort. " + this.resetNanos / Math.max(1, this.resets) / 100000 / 10.0 + " ms, en uzun " + this.longest / 100000 / 10.0 + " ms"); }
+    private int since = 1000;
+    private double worst, sum, otherWorst, otherSum;
+    private int count, otherCount;
+
+    /** Yenilemeden sonraki 40 tick ile geri kalanlarin suresi. Ilk yenileme isinma sayilir. */
+    @EventHandler
+    public void onTick(final com.destroystokyo.paper.event.server.ServerTickEndEvent event) {
+        if (this.resets < 2) return;
+        final double time = event.getTickDuration();
+        if (this.since++ < 40) { this.worst = Math.max(this.worst, time); this.sum += time; this.count++; }
+        else { this.otherWorst = Math.max(this.otherWorst, time); this.otherSum += time; this.otherCount++; }
+    }
+
+    void report() {
+        System.out.printf("DUNYA PISTON (yenileme): sonraki 40 tick ort. %.1f ms, en uzun %.1f ms; diger tickler ort. %.1f ms, en uzun %.1f ms%n", this.sum / Math.max(1, this.count), this.worst, this.otherSum / Math.max(1, this.otherCount), this.otherWorst);
+         System.out.println("DUNYA PISTON (maden): kirilan " + this.broken + ", yenileme " + this.resets + ", ort. " + this.resetNanos / Math.max(1, this.resets) / 100000 / 10.0 + " ms, en uzun " + this.longest / 100000 / 10.0 + " ms"); }
 }

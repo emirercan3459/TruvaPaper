@@ -57,7 +57,7 @@
 +    private void truvapaper$verifyResting() {
 +        if (this.truvapaper$verifySupport != null) {
 +            net.truva.truvapaper.entity.RestingArmorStand.VERIFY.check(!this.isRemoved() && !this.truvapaper$rest.isDisturbed() && this.truvapaper$rest.sameEntity(this)
-+                && this.truvapaper$verifySupport.equals(this.mainSupportingBlockPos), this);
++                && this.truvapaper$verifySupport.equals(this.mainSupportingBlockPos), this.truvapaper$rest.describe(this) + " support=" + this.truvapaper$verifySupport + "->" + this.mainSupportingBlockPos + " " + this);
 +        }
 +    }
 +

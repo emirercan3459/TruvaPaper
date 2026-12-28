@@ -11,7 +11,7 @@
 +            || this.swingState.isSwinging() || this.swingState.animation != 0.0F || this.jumping || this.noJumpDelay > 0 || this.autoSpinAttackTicks > 0
 +            || this.lerpHeadSteps > 0 || this.currentImpulseContextResetGraceTime > 0 || this.lastHurtByPlayer != null
 +            || this.lastHurtByPlayerMemoryTime > 0 || this.lastHurtByMob != null || this.lastHurtMob != null
-+            || !this.getAttributes().getAttributesToUpdate().isEmpty() || this.equipment.lithium$shouldTickEnchantments();
++            || this.getAttributes().truvapaper$updatePending() || this.equipment.lithium$shouldTickEnchantments();
 +    }
 +
 +    @Override

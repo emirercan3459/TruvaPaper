@@ -31,9 +31,10 @@ public final class TruvaBench extends JavaPlugin implements Listener {
 
     private PistonTest piston;
     private MineTest mine;
+    private int scaled, wrong;
 
     @Override
-    public void onDisable() { if (this.piston != null) this.piston.report(); if (this.mine != null) this.mine.report(); }
+    public void onDisable() { if (this.scaled > 0) System.out.println("DUNYA PISTON (boyut): denenen " + this.scaled + ", yanlis " + this.wrong); if (this.piston != null) this.piston.report(); if (this.mine != null) this.mine.report(); }
 
     @EventHandler
     public void onMove(final InventoryMoveItemEvent event) {
@@ -51,7 +52,17 @@ public final class TruvaBench extends JavaPlugin implements Listener {
             final double base = speed.getBaseValue();
             speed.setBaseValue(base * 1.5);
             if (this.random.nextBoolean()) speed.setBaseValue(base);
-            living.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 1 + this.random.nextInt(20), 1));
+            if (this.random.nextInt(3) == 0) living.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 1 + this.random.nextInt(20), 1));
+            // Boyut degisince carpisma kutusu da degismeli (zirh askisi yamasi bunu bir kez kaciriyordu)
+            final var scale = living.getAttribute(org.bukkit.attribute.Attribute.SCALE);
+            if (living instanceof final org.bukkit.entity.ArmorStand stand) {
+                final double size = 0.5 + this.random.nextInt(3) * 0.5; scale.setBaseValue(size);
+                Bukkit.getScheduler().runTaskLater(this, () -> {
+                    if (!stand.isValid() || !stand.isTicking() || stand.isMarker() || scale.getBaseValue() != size) return;
+                    final double expected = (stand.isSmall() ? 0.9875 : 1.975) * size;
+                    this.scaled++; if (Math.abs(stand.getHeight() - expected) > 0.01) { this.wrong++; this.getLogger().warning("BOYUT YANLIS " + expected + " yerine " + stand.getHeight()); }
+                }, 45);
+            }
         }
         switch (this.random.nextInt(10)) {
             case 0, 1 -> player.hideEntity(this, entity);
