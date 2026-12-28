@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/FarmlandBlock.java
 +++ b/net/minecraft/world/level/block/FarmlandBlock.java
-@@ -172,7 +_,27 @@
+@@ -172,7 +_,28 @@
          return level.getBlockState(pos.above()).is(BlockTags.MAINTAINS_FARMLAND);
      }
  
@@ -9,8 +9,9 @@
 +        if (!net.truva.truvapaper.util.Flags.WATER_HINT || !(level instanceof ServerLevel serverLevel)) {
 +            return truvapaper$findWater(level, pos, null, 0);
 +        }
-+        final BlockPos[] hints = serverLevel.truvapaper$waterHints;
-+        final int index = pos.getX() >> 2 & 15 | (pos.getZ() >> 2 & 15) << 4 | (pos.getY() & 31) << 8; // farms are often built on many floors
++        final BlockPos[] hints = serverLevel.truvapaper$waterHints();
++        // Farms are often built on many floors, and islands with the same farm have the same distance to each other
++        final int index = it.unimi.dsi.fastutil.HashCommon.mix((pos.getX() >> 2) * 73856093 ^ (pos.getZ() >> 2) * 19349663 ^ pos.getY() * 83492791) & hints.length - 1;
 +        final BlockPos hint = hints[index];
 +        if (hint != null && Math.abs(hint.getX() - pos.getX()) <= 4 && Math.abs(hint.getZ() - pos.getZ()) <= 4
 +            && (hint.getY() == pos.getY() || hint.getY() == pos.getY() + 1)

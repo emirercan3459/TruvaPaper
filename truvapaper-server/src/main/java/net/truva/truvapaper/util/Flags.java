@@ -43,6 +43,9 @@ public final class Flags {
     public static final Verify COMPACT_SECTIONS_VERIFY = Boolean.getBoolean("truvapaper.compactSections.verify") ? new Verify("compact sections") : null;
     /** ReferenceList (players near a chunk and so on) has no hash table while it is short. */
     public static final boolean SMALL_LISTS = on("smallLists");
+    /** A chunk remembers which of its sections have blocks that tick randomly. */
+    public static final boolean TICKING_SECTIONS = on("tickingSections");
+    public static final Verify TICKING_SECTIONS_VERIFY = Boolean.getBoolean("truvapaper.tickingSections.verify") ? new Verify("ticking sections") : null;
 
     /** Attributes of an entity are sent only if they differ from what players already know. Changing an item takes them off and puts the same back. */
     public static final boolean SAME_ATTRIBUTES = on("sameAttributes");

@@ -8,6 +8,35 @@
      public void updatePlayerMobTypeMap(final Entity entity) {
          if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
              return;
+@@ -739,6 +_,8 @@
+     }
+     // Paper end - optimise chunk tick iteration
+ 
++    private final net.truva.truvapaper.world.SpawnChunks truvapaper$spawnChunks = new net.truva.truvapaper.world.SpawnChunks(); // TruvaPaper
++
+     public void collectSpawningChunks(final List<LevelChunk> output) {
+         // Paper start - optimise chunk tick iteration
+         final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.level.chunk.LevelChunk> tickingChunks = ((ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickServerLevel)this.level).moonrise$getPlayerTickingChunks();
+@@ -747,6 +_,19 @@
+         final int size = tickingChunks.size();
+ 
+         Objects.checkFromToIndex(0, size, raw.length);
++        // TruvaPaper start
++        if (net.truva.truvapaper.world.SpawnChunks.ENABLED) {
++            final net.truva.truvapaper.world.SpawnChunks near = this.truvapaper$spawnChunks;
++            near.begin(this.level.players());
++            for (int i = 0; i < size; ++i) {
++                final LevelChunk levelChunk = raw[i];
++                final boolean found = near.isNearPlayer(levelChunk.coordinateKey);
++                if (net.truva.truvapaper.world.SpawnChunks.VERIFY != null) net.truva.truvapaper.world.SpawnChunks.VERIFY.check(found == this.isChunkNearPlayer(this, levelChunk.getPos(), levelChunk), levelChunk.getPos());
++                if (found) output.add(levelChunk);
++            }
++            return;
++        }
++        // TruvaPaper end
+         for (int i = 0; i < size; ++i) {
+             final LevelChunk levelChunk = raw[i];
+ 
 @@ -1106,7 +_,33 @@
          this.iteratingTrackerEntities = false;
      }

@@ -72,15 +72,33 @@
  
          profiler.push("entityManagement");
          // Paper - rewrite chunk system
-@@ -1208,6 +_,8 @@
+@@ -1208,7 +_,18 @@
      public final BlockPos.MutableBlockPos POS_CACHE = new BlockPos.MutableBlockPos(); // Leaf - Reduce optimiseRandomTick new BlockPos instance create
  
      // Paper start - optimise random ticking
-+    public final BlockPos[] truvapaper$waterHints = new BlockPos[16 * 16 * 32]; // TruvaPaper - where farmland found water
++    // TruvaPaper start - where farmland found water, made when there is farmland
++    private BlockPos @Nullable [] truvapaper$waterHints;
++
++    public BlockPos[] truvapaper$waterHints() {
++        BlockPos[] hints = this.truvapaper$waterHints;
++        return hints != null ? hints : (this.truvapaper$waterHints = new BlockPos[1 << 16]);
++    }
++    // TruvaPaper end
 +
      private void optimiseRandomTick(final LevelChunk chunk, final int tickSpeed) {
++        final long tickingSections = chunk.truvapaper$tickingSections(); // TruvaPaper - do not ask all sections in every tick
++        if (tickingSections == 0L) return; // TruvaPaper
          final LevelChunkSection[] sections = chunk.getSections();
          final int minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection((ServerLevel)(Object)this);
+         final net.minecraft.world.level.levelgen.BitRandomSource simpleRandom = this.simpleRandom; // Leaf - Faster random generator - upcasting
+@@ -1219,6 +_,7 @@
+         final int offsetZ = cpos.z() << 4;
+ 
+         for (int sectionIndex = 0, sectionsLen = sections.length; sectionIndex < sectionsLen; sectionIndex++) {
++            if (sectionIndex < Long.SIZE && (tickingSections & 1L << sectionIndex) == 0L) continue; // TruvaPaper
+             final int offsetY = (sectionIndex + minSection) << 4;
+             final LevelChunkSection section = sections[sectionIndex];
+             final net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.world.level.block.state.BlockState> states = section.getStates();
 @@ -1660,6 +_,7 @@
      public net.minecraft.world.level.material.FlowingFluid.SlopeDistanceNodeDeque slopeDistanceCacheQueue = new net.minecraft.world.level.material.FlowingFluid.SlopeDistanceNodeDeque();
      // Leaf end - Use BFS on getSlopeDistance

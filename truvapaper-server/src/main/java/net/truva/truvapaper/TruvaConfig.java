@@ -52,6 +52,8 @@ public final class TruvaConfig {
         add("emptySpawnSpace", "true", "Çevresi bütünüyle hava olan yükseklikte mob doğurmayı hiç deneme (ada altındaki boşluk)");
         add("groundBeforeBiome", "true", "Mob doğurmada önce zemine, sonra biyoma bak");
         add("spawnPlayers", "true", "Mob doğurmada en yakın oyuncuyu yalnızca çevredekiler arasında ara");
+        add("spawnChunks", "true", "Mob doğabilecek chunk'ları daha ucuza bul");
+        add("tickingSections", "true", "Chunk, rastgele tick alan blokları hangi bölümlerinde tuttuğunu hatırlasın");
         add("compactSections", "true", "Boş chunk bölümleri aynı nesneleri paylaşsın (bellek)");
         add("smallLists", "true", "Chunk başına tutulan kısa oyuncu listeleri için hash tablosu kurma (bellek)");
         add("sameAttributes", "true", "Varlık özelliklerini (kazma hızı, saldırı gücü...) yalnızca gerçekten değiştiyse gönder. Eşyanın canı veya sayacı değişince aynı değerler yeniden gidiyordu");

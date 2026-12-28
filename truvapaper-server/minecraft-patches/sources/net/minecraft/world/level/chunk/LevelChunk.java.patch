@@ -23,6 +23,14 @@
          this.level = (ServerLevel) level; // CraftBukkit - type
          this.gameEventListenerRegistrySections = new GameEventListenerRegistry[getGameEventSectionLength(this.getSectionsCount())]; // Leaf - petal - reduce work done by game event system
  
+@@ -456,6 +_,7 @@
+         // Leaf start - optimize random tick
+         if (oldState.isRandomlyTicking() != state.isRandomlyTicking()) {
+             leaf$tickingBlocksDirty = true;
++            this.truvapaper$tickingSectionsUntil = 0; // TruvaPaper
+         }
+         // Leaf end - optimize random tick
+ 
 @@ -469,6 +_,7 @@
          // Leaf end - Lithium - combined heightmap update
          boolean isEmpty = section.hasOnlyAir();
@@ -31,10 +39,37 @@
              this.level.getChunkSource().getLightEngine().updateSectionStatus(pos, isEmpty);
              this.level.getChunkSource().onSectionEmptinessChanged(this.chunkPos.x(), SectionPos.blockToSectionCoord(y), this.chunkPos.z(), isEmpty);
          }
-@@ -710,7 +_,11 @@
+@@ -710,7 +_,38 @@
      }
  
      // CraftBukkit start
++    // TruvaPaper start - the sections with blocks that tick randomly
++    private static final int TRUVAPAPER$REMEMBER = 20; // plugins that write into the sections directly are not noticed
++    private long truvapaper$tickingSections;
++    private int truvapaper$tickingSectionsUntil;
++
++    public long truvapaper$tickingSections() {
++        if (!net.truva.truvapaper.util.Flags.TICKING_SECTIONS || this.sections.length > Long.SIZE) {
++            return -1L;
++        }
++        final int now = net.minecraft.server.MinecraftServer.currentTick;
++        if (now < this.truvapaper$tickingSectionsUntil) {
++            if (net.truva.truvapaper.util.Flags.TICKING_SECTIONS_VERIFY != null) net.truva.truvapaper.util.Flags.TICKING_SECTIONS_VERIFY.check(this.truvapaper$findTickingSections() == this.truvapaper$tickingSections, this.chunkPos);
++            return this.truvapaper$tickingSections;
++        }
++        this.truvapaper$tickingSectionsUntil = now + TRUVAPAPER$REMEMBER;
++        return this.truvapaper$tickingSections = this.truvapaper$findTickingSections();
++    }
++
++    private long truvapaper$findTickingSections() {
++        long ticking = 0L;
++        for (int i = 0; i < this.sections.length; i++) {
++            if (this.sections[i].isRandomlyTickingBlocks()) ticking |= 1L << i;
++        }
++        return ticking;
++    }
++    // TruvaPaper end
++
 +    public int truvapaper$spaceTick; // TruvaPaper - see EmptySpawnSpace
 +    public long truvapaper$filledAround; // TruvaPaper
 +
