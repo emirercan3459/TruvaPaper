@@ -105,6 +105,25 @@ elif S == "decor":
               "marker": [(59, f"data merge entity {e} {{Marker:1b}}"), (79, f"data merge entity {e} {{Marker:0b}}")],
               "cart": [(65, f"summon minecart {x}.7 -60 84.5"), (95, "kill @e[type=minecart]")]}[k]
         for t, c in do: at(t, c)
+    # Ayni sey XP kureleri icin: her turda yeniden konur, birine de ikinci kure eklenir
+    orbs = ["floor", "water", "motion", "tp", "piston", "magma", "slab", "slime", "merge", "nograv", "lava", "calm"]
+    at(0, "kill @e[type=experience_orb]")
+    for n, k in enumerate(orbs):
+        x, e = 6 + n * 8, f"@e[type=experience_orb,tag={k},limit=1]"
+        at(1, f'summon experience_orb {x}.5 -60 126.5 {{Tags:["{k}"],Value:{n+1}}}')
+        do = {"floor": [(41, f"setblock {x} -61 126 air"), (81, f"setblock {x} -61 126 grass_block")],
+              "water": [(43, f"setblock {x+1} -60 126 water"), (83, f"fill {x-3} -60 122 {x+3} -60 127 air replace water")],
+              "motion": [(45, f"data merge entity {e} {{Motion:[0.1,0.4,0.0]}}")],
+              "tp": [(47, f"tp {e} {x}.5 -57 126.5")],
+              "piston": [(49, f"setblock {x-1} -60 126 piston[facing=east]"), (50, f"setblock {x-2} -60 126 redstone_block"), (70, f"setblock {x-2} -60 126 air"), (80, f"setblock {x-1} -60 126 air")],
+              "magma": [(51, f"setblock {x} -61 126 magma_block"), (85, f"setblock {x} -61 126 grass_block")],
+              "slab": [(53, f"setblock {x} -61 126 stone_slab"), (87, f"setblock {x} -61 126 grass_block")],
+              "slime": [(55, f"setblock {x} -61 126 slime_block"), (89, f"setblock {x} -61 126 grass_block")],
+              "merge": [(t, f"summon experience_orb {x}.5 -60 126.5 {{Value:{n+1}}}") for t in range(42, 90)],
+              "nograv": [(57, f"data merge entity {e} {{NoGravity:1b}}"), (59, f"tp {e} {x}.5 -58 126.5"), (91, f"data merge entity {e} {{NoGravity:0b}}")],
+              "lava": [(61, f"setblock {x} -60 126 lava"), (93, f"fill {x-3} -60 122 {x+3} -60 127 air replace lava")],
+              "calm": []}[k]
+        for t, c in do: at(t, c)
     func("t", lines); tick("t"); setup.append("scoreboard objectives add bench dummy")
     check += ["execute if entity @e[type=armor_stand]", "execute if entity @e[type=item_frame]", "scoreboard players get t bench"]
 elif S == "piston":

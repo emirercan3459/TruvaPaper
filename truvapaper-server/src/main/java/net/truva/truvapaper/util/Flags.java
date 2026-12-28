@@ -35,6 +35,9 @@ public final class Flags {
     public static final boolean REUSE_SPAWN_CALLBACKS = on("reuseSpawnCallbacks");
     /** Natural spawning: look for the ground before the biome, and for the players near a chunk once instead of for every category. */
     public static final boolean GROUND_BEFORE_BIOME = on("groundBeforeBiome");
+    /** An experience orb on the ground only looks for players and other orbs. */
+    public static final boolean RESTING_ORB = on("restingOrb");
+    public static final Verify RESTING_ORB_VERIFY = Boolean.getBoolean("truvapaper.restingOrb.verify") ? new Verify("resting orb") : null;
 
     /** Attributes of an entity are sent only if they differ from what players already know. Changing an item takes them off and puts the same back. */
     public static final boolean SAME_ATTRIBUTES = on("sameAttributes");

@@ -81,6 +81,11 @@ public final class RestingArmorStand {
 
     /** Call after a full tick. {@code falls} is true when gravity works on the entity. */
     public void settle(final Entity entity, final boolean falls) {
+        this.settle(entity, falls, this.movement.y);
+    }
+
+    /** {@code speed} is the vertical speed with which the entity hits the floor in every tick. */
+    public void settle(final Entity entity, final boolean falls, final double speed) {
         this.floorSize = 0;
         if (this.disturbed || !this.sameEntity(entity)) {
             return;
@@ -90,7 +95,7 @@ public final class RestingArmorStand {
         }
         if (falls) {
             if (this.movement.x != 0.0 || this.movement.z != 0.0
-                || !RestingCollision.isBlockedByFloor(entity, this.box, this.movement.y) || !this.scanFloor(entity.level(), true)) {
+                || !RestingCollision.isBlockedByFloor(entity, this.box, speed) || !this.scanFloor(entity.level(), true)) {
                 return;
             }
         } else if (this.onGround && !entity.noPhysics) {

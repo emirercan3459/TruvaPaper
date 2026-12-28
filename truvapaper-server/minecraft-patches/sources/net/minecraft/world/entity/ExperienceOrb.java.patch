@@ -1,0 +1,119 @@
+--- a/net/minecraft/world/entity/ExperienceOrb.java
++++ b/net/minecraft/world/entity/ExperienceOrb.java
+@@ -147,25 +_,49 @@
+         if (this.firstTick && this.level().isClientSide()) {
+             this.firstTick = false;
+         } else {
++            // TruvaPaper start - resting orbs; only merging, a player nearby and the age can change something
++            final boolean restingFound = net.truva.truvapaper.util.Flags.RESTING_ORB && this.truvapaper$isResting();
++            final boolean resting = restingFound && net.truva.truvapaper.util.Flags.RESTING_ORB_VERIFY == null;
++            if (resting) {
++                this.truvapaper$restingItemTick();
++                if (this.tickCount % 20 == 1) {
++                    this.scanForMerges();
++                }
++                this.followNearbyPlayer();
++                if (this.followingPlayer == null && this.getDeltaMovement().equals(Vec3.ZERO)) {
++                    if (++this.age >= 6000) {
++                        this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN);
++                    }
++                    return;
++                }
++            } else {
++            if (net.truva.truvapaper.util.Flags.RESTING_ORB) {
++                if (this.truvapaper$rest == null) this.truvapaper$rest = new net.truva.truvapaper.entity.RestingArmorStand();
++                this.truvapaper$rest.capture(this);
++            }
+             super.tick();
+-            boolean colliding = !this.level().noCollision(this.getBoundingBox());
+-            if (this.isEyeInFluid(FluidTags.WATER)) {
++            }
++            boolean colliding = !resting && !this.level().noCollision(this.getBoundingBox());
++            // TruvaPaper end - resting orbs
++            if (!resting && this.isEyeInFluid(FluidTags.WATER)) { // TruvaPaper
+                 this.setUnderwaterMovement();
+             } else if (!colliding) {
+                 this.applyGravity();
+             }
+ 
+-            if (this.level().getFluidState(this.blockPosition()).is(FluidTags.LAVA)) {
++            if (!resting && this.level().getFluidState(this.blockPosition()).is(FluidTags.LAVA)) { // TruvaPaper
+                 this.setDeltaMovement(
+                     (this.random.nextFloat() - this.random.nextFloat()) * 0.2F, 0.2F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F
+                 );
+             }
+ 
++            if (!resting) { // TruvaPaper - already done
+             if (this.tickCount % 20 == 1) {
+                 this.scanForMerges();
+             }
+ 
+             this.followNearbyPlayer();
++            } // TruvaPaper
+             if (this.followingPlayer == null && !this.level().isClientSide() && colliding) {
+                 boolean nextColliding = !this.level().noCollision(this.getBoundingBox().move(this.getDeltaMovement()));
+                 if (nextColliding) {
+@@ -187,6 +_,20 @@
+                 this.setDeltaMovement(new Vec3(this.getDeltaMovement().x, -fallSpeed * 0.4, this.getDeltaMovement().z));
+             }
+ 
++            // TruvaPaper start - resting orbs
++            if (net.truva.truvapaper.util.Flags.RESTING_ORB && this.truvapaper$rest != null) {
++                final Vec3 movement = this.getDeltaMovement();
++                if (this.followingPlayer == null && movement.y == 0.0 && this.onGround() && (movement.x != 0.0 || movement.z != 0.0) && movement.horizontalDistanceSqr() < 1.0E-14) {
++                    this.setDeltaMovement(Vec3.ZERO); // would get smaller for another minute without moving it by a millionth of a block
++                }
++                if (restingFound && this.followingPlayer == null && !this.isRemoved()) {
++                    net.truva.truvapaper.util.Flags.RESTING_ORB_VERIFY.check(this.truvapaper$rest.sameEntity(this), this.truvapaper$rest.describe(this) + " " + this);
++                }
++                if (this.followingPlayer == null && !this.noPhysics && !this.isRemoved()) {
++                    this.truvapaper$rest.settle(this, true, -this.getGravity());
++                }
++            }
++            // TruvaPaper end - resting orbs
+             this.age++;
+             if (this.age >= 6000) {
+                 this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
+@@ -199,6 +_,20 @@
+         return 0.98F;
+     }
+ 
++    // TruvaPaper start - resting orbs
++    private net.truva.truvapaper.entity.@Nullable RestingArmorStand truvapaper$rest;
++    private @Nullable Vec3 truvapaper$scannedAt;
++
++    private boolean truvapaper$isResting() {
++        return this.truvapaper$rest != null && this.followingPlayer == null && !this.noPhysics
++            && (this.tickCount + this.getId()) % net.truva.truvapaper.entity.RestingArmorStand.FULL_TICK_INTERVAL != 0
++            && this.getDeltaMovement().equals(Vec3.ZERO) && this.getGravity() > 0.0
++            && !this.truvapaper$isBusy() && this.truvapaper$rest.isResting(this)
++            && !ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.getEntityHardCollisions(this.level(), this, this.getBoundingBox(), null,
++                ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_FLAG_CHECK_ONLY, null);
++    }
++    // TruvaPaper end - resting orbs
++
+     private void followNearbyPlayer() {
+         Player prevTarget = this.followingPlayer; // CraftBukkit - store old target
+         if (this.followingPlayer == null || this.followingPlayer.isSpectator() || this.followingPlayer.distanceToSqr(this) > 64.0) {
+@@ -246,6 +_,21 @@
+ 
+     private void scanForMerges() {
+         if (this.level() instanceof ServerLevel) {
++            // TruvaPaper start - whichever of two orbs arrived last has already looked for the other one
++            if (net.truva.truvapaper.util.Flags.RESTING_ORB) {
++                final boolean known = this.position().equals(this.truvapaper$scannedAt) && this.tickCount % 200 != 1;
++                this.truvapaper$scannedAt = this.position();
++                if (known && net.truva.truvapaper.util.Flags.RESTING_ORB_VERIFY == null) {
++                    return;
++                }
++                if (known) {
++                    final int groups = io.papermc.paper.configuration.GlobalConfiguration.get().misc.xpOrbGroupsPerArea.or(ORB_GROUPS_PER_AREA);
++                    final List<ExperienceOrb> missed = this.level().getEntities(EntityTypeTest.forClass(ExperienceOrb.class), this.getBoundingBox().inflate(0.5),
++                        orb -> orb != this && canMerge(orb, this.getId(), this.getValue(), groups) && orb.position().equals(orb.truvapaper$scannedAt));
++                    net.truva.truvapaper.util.Flags.RESTING_ORB_VERIFY.check(missed.isEmpty(), "merge " + this + " " + missed);
++                }
++            }
++            // TruvaPaper end
+             // Leaf start - Cache XP orb merge parameters
+             final int groupsPerArea = io.papermc.paper.configuration.GlobalConfiguration.get().misc.xpOrbGroupsPerArea.or(ORB_GROUPS_PER_AREA);
+             final int id = this.getId();

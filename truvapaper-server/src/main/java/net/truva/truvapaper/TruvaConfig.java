@@ -31,6 +31,7 @@ public final class TruvaConfig {
         add("pushSelfOnce", "true", "İtişmede varlığın kendisini bir kez kontrol et");
         add("restingItem", "true", "Yerde duran eşyaların tick'ini kısalt");
         add("restingArmorStand", "true", "Duran zırh askılarının tick'ini kısalt");
+        add("restingOrb", "true", "Yerde duran XP küreleri için gereksiz hareket ve çarpışma hesaplarını atla");
         add("fastActivation", "true", "Oyuncu çevresindeki varlıkları daha hızlı uyandır");
         add("despawnSkip", "true", "Yakınında oyuncu olan mobda silinme kontrolünü kısalt");
         add("trackerSkip", "true", "Görünürlüğü değişemeyecek varlıklarda oyuncu kontrolünü atla");
