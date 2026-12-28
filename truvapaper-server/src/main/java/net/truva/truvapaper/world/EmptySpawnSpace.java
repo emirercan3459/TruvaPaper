@@ -26,12 +26,10 @@ public final class EmptySpawnSpace {
     public static final boolean ENABLED = !"false".equalsIgnoreCase(System.getProperty("truvapaper.emptySpawnSpace"));
     public static final Verify VERIFY = Boolean.getBoolean("truvapaper.emptySpawnSpace.verify") ? new Verify("empty spawn space") : null;
     /** Plugins that write into the sections directly are not noticed, so nothing is remembered for longer. */
-    private static final int REMEMBER = 100;
+    private static final int REMEMBER = 200;
     private static final int MAX_RADIUS = 4;
 
     private final ServerLevel level;
-    /** Changes when a section gets its first block or a chunk is loaded. */
-    private int epoch;
     /** Chunks an attempt can reach, 0: not known yet, -1: something here spawns in the air. */
     private int radius;
 
@@ -39,8 +37,45 @@ public final class EmptySpawnSpace {
         this.level = level;
     }
 
-    public void changed() {
-        this.epoch++;
+    /** A section got its first block. */
+    public void filled(final LevelChunk chunk, final int section) {
+        if (section < Long.SIZE) {
+            this.tellNeighbours(chunk, 1L << section);
+        }
+    }
+
+    public void loaded(final LevelChunk chunk) {
+        final long own = filled(chunk);
+        if (own != 0L) {
+            this.tellNeighbours(chunk, own);
+        }
+    }
+
+    private void tellNeighbours(final LevelChunk center, final long filled) {
+        if (!ENABLED || this.radius <= 0) {
+            return; // nothing is remembered yet
+        }
+        final int x = center.getPos().x(), z = center.getPos().z();
+        center.truvapaper$filledAround |= filled;
+        for (int dx = -this.radius; dx <= this.radius; dx++) {
+            for (int dz = -this.radius; dz <= this.radius; dz++) {
+                final LevelChunk chunk = this.level.getChunkIfLoaded(x + dx, z + dz);
+                if (chunk != null) {
+                    chunk.truvapaper$filledAround |= filled;
+                }
+            }
+        }
+    }
+
+    private static long filled(final LevelChunk chunk) {
+        final LevelChunkSection[] sections = chunk.getSections();
+        long filled = 0L;
+        for (int i = 0; i < sections.length && i < Long.SIZE; i++) {
+            if (!sections[i].hasOnlyAir()) {
+                filled |= 1L << i;
+            }
+        }
+        return filled;
     }
 
     /** True if an attempt that starts in this chunk at this height can not spawn anything. */
@@ -57,8 +92,7 @@ public final class EmptySpawnSpace {
             return false; // they want to hear about every attempt
         }
         final int now = net.minecraft.server.MinecraftServer.currentTick;
-        if (chunk.truvapaper$spaceEpoch != this.epoch || now - chunk.truvapaper$spaceTick >= REMEMBER || chunk.truvapaper$spaceTick == 0) {
-            chunk.truvapaper$spaceEpoch = this.epoch;
+        if (now - chunk.truvapaper$spaceTick >= REMEMBER || chunk.truvapaper$spaceTick == 0) {
             chunk.truvapaper$spaceTick = now;
             chunk.truvapaper$filledAround = this.filledAround(chunk);
         }
@@ -72,12 +106,7 @@ public final class EmptySpawnSpace {
             for (int dz = -this.radius; dz <= this.radius; dz++) {
                 final LevelChunk chunk = this.level.getChunkIfLoaded(x + dx, z + dz);
                 if (chunk != null) {
-                    final LevelChunkSection[] sections = chunk.getSections();
-                    for (int i = 0; i < sections.length; i++) {
-                        if (!sections[i].hasOnlyAir()) {
-                            filled |= 1L << i;
-                        }
-                    }
+                    filled |= filled(chunk);
                 }
             }
         }

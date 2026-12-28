@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -206,8 +_,16 @@
+@@ -206,8 +_,17 @@
      private final SleepStatus sleepStatus;
      private int emptyTime;
      private final PortalForcer portalForcer;
@@ -11,6 +11,7 @@
 +    // TruvaPaper start - fair time for regions
 +    public final net.truva.truvapaper.world.FairRegions truvapaper$fair = net.truva.truvapaper.world.FairRegions.create(this);
 +    public final net.truva.truvapaper.world.EmptySpawnSpace truvapaper$emptySpawnSpace = new net.truva.truvapaper.world.EmptySpawnSpace(this); // TruvaPaper
++    public final net.truva.truvapaper.world.SpawnPlayers truvapaper$spawnPlayers = new net.truva.truvapaper.world.SpawnPlayers(this); // TruvaPaper
 +
 +    private boolean truvapaper$blocksTick(final long chunk) {
 +        return (this.truvapaper$fair == null || this.truvapaper$fair.blocksTick(chunk)) && this.isPositionTickingWithEntitiesLoaded(chunk);

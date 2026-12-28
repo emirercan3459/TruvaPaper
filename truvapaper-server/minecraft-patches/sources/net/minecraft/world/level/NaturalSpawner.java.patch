@@ -30,23 +30,76 @@
                  if (spawnCount == 0) {
                      chunk.failedSpawnAttempts[mobCategory.ordinal()]++;
                  } else {
-@@ -328,6 +_,16 @@
+@@ -326,8 +_,23 @@
+     ) {
+         // Paper PR end - throttle failed spawn attempts
          // Paper end - Optional per player mob spawns
-         BlockPos start = getRandomPosWithin(level, chunk);
-         if (start.getY() >= level.getMinY() + 1) {
-+            // TruvaPaper start - no attempts in empty space
-+            if (net.truva.truvapaper.world.EmptySpawnSpace.ENABLED && level.truvapaper$emptySpawnSpace.hopeless(chunk, start.getY())) {
-+                if (net.truva.truvapaper.world.EmptySpawnSpace.VERIFY != null) {
-+                    final int spawned = spawnCategoryForPosition(mobCategory, level, chunk, start, extraTest, spawnCallback, maxSpawns, trackEntity, generator);
-+                    net.truva.truvapaper.world.EmptySpawnSpace.VERIFY.check(spawned == 0, mobCategory + " " + start);
-+                    return spawned;
-+                }
+-        BlockPos start = getRandomPosWithin(level, chunk);
+-        if (start.getY() >= level.getMinY() + 1) {
++        // TruvaPaper start - no attempts in empty space, and no BlockPos for those; the same random numbers as getRandomPosWithin
++        final RandomSource random = level.getRandom();
++        final int startX = chunk.getPos().getMinBlockX() + random.nextInt(16);
++        final int startZ = chunk.getPos().getMinBlockZ() + random.nextInt(16);
++        final int startY = Mth.randomBetweenInclusive(random, level.getMinY(), chunk.getHeight(Heightmap.Types.WORLD_SURFACE, startX, startZ) + 1);
++        if (startY >= level.getMinY() + 1) {
++            final boolean hopeless = net.truva.truvapaper.world.EmptySpawnSpace.ENABLED && level.truvapaper$emptySpawnSpace.hopeless(chunk, startY);
++            if (hopeless && net.truva.truvapaper.world.EmptySpawnSpace.VERIFY == null) {
 +                return 0;
++            }
++            final BlockPos start = new BlockPos(startX, startY, startZ);
++            if (hopeless) {
++                final int spawned = spawnCategoryForPosition(mobCategory, level, chunk, start, extraTest, spawnCallback, maxSpawns, trackEntity, generator);
++                net.truva.truvapaper.world.EmptySpawnSpace.VERIFY.check(spawned == 0, mobCategory + " " + start);
++                return spawned;
 +            }
 +            // TruvaPaper end - no attempts in empty space
              return spawnCategoryForPosition(mobCategory, level, chunk, start, extraTest, spawnCallback, maxSpawns, trackEntity, generator); // Paper - Optional per player mob spawns // Paper PR - throttle failed spawn attempts // Leaf - optimize mob spawning
          }
  
+@@ -436,7 +_,7 @@
+                     double xx = x + 0.5;
+                     double zz = z + 0.5;
+                     //Player nearestPlayer = level.getNearestPlayer(xx, yStart, zz, -1.0, level.purpurConfig.mobSpawningIgnoreCreativePlayers); // Purpur - mob spawning option to ignore creative players // Leaf - optimize mob spawning
+-                    double nearestPlayerDistanceSqr = level.natureSpawnChunkMap.nearest(level, xx, yStart, zz); // Leaf - optimize mob spawning
++                    double nearestPlayerDistanceSqr = truvapaper$nearestPlayerSqr(level, xx, yStart, zz); // TruvaPaper // Leaf - optimize mob spawning
+                     if (nearestPlayerDistanceSqr != Double.POSITIVE_INFINITY) { // Leaf - optimize mob spawning
+                         //double nearestPlayerDistanceSqr = nearestPlayer.distanceToSqr(xx, yStart, zz);
+                         if ((ChunkPos.pack(pos) == chunk.coordinateKey || level.isLoadedAndInBounds(pos)) && isRightDistanceToPlayerAndSpawnPoint(level, chunk, pos, nearestPlayerDistanceSqr)) { // Paper - don't load chunks for mob spawn // Leaf - optimize mob spawning
+@@ -507,6 +_,21 @@
+         return clusterSize; // Paper PR - throttle failed spawn attempts
+     }
+ 
++    // TruvaPaper start
++    private static double truvapaper$nearestPlayerSqr(final ServerLevel level, final double x, final double y, final double z) {
++        if (!net.truva.truvapaper.world.SpawnPlayers.ENABLED) {
++            return level.natureSpawnChunkMap.nearest(level, x, y, z);
++        }
++        final double nearest = level.truvapaper$spawnPlayers.nearestSqr(x, y, z);
++        if (net.truva.truvapaper.world.SpawnPlayers.VERIFY != null) {
++            final Player player = level.getNearestPlayer(x, y, z, -1.0, level.purpurConfig.mobSpawningIgnoreCreativePlayers);
++            final double expected = player == null ? Double.POSITIVE_INFINITY : player.distanceToSqr(x, y, z);
++            net.truva.truvapaper.world.SpawnPlayers.VERIFY.check(net.truva.truvapaper.world.SpawnPlayers.same(expected, nearest), expected + " " + nearest + " at " + x + " " + y + " " + z);
++        }
++        return nearest;
++    }
++    // TruvaPaper end
++
+     private static boolean isRightDistanceToPlayerAndSpawnPoint(
+         final ServerLevel level, final ChunkAccess chunk, final BlockPos.MutableBlockPos pos, final double nearestPlayerDistanceSqr
+     ) {
+@@ -516,10 +_,11 @@
+ 
+         LevelData.RespawnData respawnData = level.getRespawnData();
+         if (respawnData.dimension() == level.dimension()
+-            && respawnData.pos().closerToCenterThan(new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5), 24.0)) {
++            && respawnData.pos().distToCenterSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) < 576.0) { // TruvaPaper - no Vec3
+             return false;
+         }
+ 
++        if (ChunkPos.pack(pos) == chunk.coordinateKey) return true; // TruvaPaper - no ChunkPos
+         ChunkPos chunkPos = ChunkPos.containing(pos);
+         return Objects.equals(chunkPos, chunk.getPos()) || level.canSpawnEntitiesInChunk(chunkPos);
+     }
 @@ -808,10 +_,11 @@
              // Paper end - PreCreatureSpawnEvent
              && (type.canSpawnFarFromPlayer() || !(nearestPlayerDistanceSqr > type.getCategory().getDespawnDistance() * type.getCategory().getDespawnDistance()))
