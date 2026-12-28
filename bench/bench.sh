@@ -6,6 +6,7 @@
 #   farm     20 dar agilda 100'er mob (box/skyblock mob farmi, kalabalik arena)
 #   skyblock 2048 surekli esya tasiyan hopper + 4096 bugday + 300 hayvan
 #   box      maden: surekli dolan/bosalan bloklar + surekli dusen esyalar
+#   spawn    arazinin ustunde bir ada, dogal mob dogmasi acik: dogan moblari sayar (PLUGIN=1 BOTS=4 ister)
 #   worlds   12 ayri dunya, her birinde 150 mob (lobi/minigame)
 # BOTS=n: gercek ag baglantisiyla n bot oyuncu girer ve yurur (bench/Bots.java)
 # PLUGIN=1 test eklentisini yukler (bench/plugin). LEAFCFG=<sed ifadesi> leaf-global.yml dosyasini degistirir
@@ -46,7 +47,8 @@ P
 printf "settings:\n  connection-throttle: -1\n" > bukkit.yml
 cp "$ROOT/bench/spigot.yml" spigot.yml
 [ -n "${RANGES:-}" ] && sed -i "s/: 0$/: $RANGES/" spigot.yml
-[ "$S" = terrain ] && sed -i '/^level-type/d;/^generator-settings/d' server.properties
+[ "$S" = spawn ] && set -- -Dbench.spawn=true "$@"
+[ "$S" = terrain -o "$S" = spawn ] && sed -i '/^level-type/d;/^generator-settings/d' server.properties
 mkdir -p plugins; rm -f plugins/*.jar; [ -n "${ADD:-}" ] && cp $ADD plugins/; [ -n "${PLUGIN:-}" ] && { "$ROOT/bench/plugin/build.sh" "$D/plugins/TruvaBench.jar" || exit 1; }
 [ -n "${PREP:-}" ] && { "$ROOT/$PREP" "$D" || exit 1; }
 if [ -n "${LEAFCFG:-}" ]; then [ -f config/leaf-global.yml ] || { echo "leaf-global.yml henuz yok: once bu etiketle LEAFCFG olmadan bir kez calistir"; exit 1; }; sed -i "$LEAFCFG" config/leaf-global.yml; fi
@@ -67,7 +69,7 @@ if [ -n "${BOTS:-}" ]; then
   for b in $(seq 0 $((BOTS-1))); do echo "tp Bot$b $((8+b%10*11)) -60 $((8+b/10*16))"; done >&3; sleep 3
 fi
 if [ -n "${WTEST:-}" ]; then # Bagimsiz dunya testi: sprint yok, TruvaBench'teki WorldTest gercek zamanda olcer
-  for b in $(seq 0 $((${BOTS:-0}/2-1))); do echo "execute in ${SLOWWORLD} run tp Bot$b 8 -60 8"; done >&3
+  [ -z "${STAY:-}" ] && for b in $(seq 0 $((${BOTS:-0}/2-1))); do echo "execute in ${SLOWWORLD} run tp Bot$b 8 -60 8"; done >&3
   waitfor 'DUNYA TPS' 1 ${WAIT:-140} || { echo "DUNYA TESTI BITMEDI"; "$(dirname "$JAVA")/jstack" $PID > stack.txt; }
   echo stop >&3; exec 3>&-; for _ in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 0.5; done; kill $PID 2>/dev/null && echo "KAPANMADI"; trap - EXIT
   [ -n "${BOTS:-}" ] && { wait $BP; tail -3 bots.log; }

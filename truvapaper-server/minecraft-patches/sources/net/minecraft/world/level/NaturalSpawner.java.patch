@@ -1,5 +1,24 @@
 --- a/net/minecraft/world/level/NaturalSpawner.java
 +++ b/net/minecraft/world/level/NaturalSpawner.java
+@@ -213,6 +_,7 @@
+         profiler.push("spawner");
+ 
+         ChunkGenerator generator = level.getChunkSource().getGenerator(); // Leaf - optimize mob spawning
++        ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.server.level.ServerPlayer> truvapaper$inRange = null; // TruvaPaper - look it up once
+         for (MobCategory mobCategory : spawningCategories) {
+             // Paper start - Optional per player mob spawns
+             final boolean canSpawn;
+@@ -250,8 +_,8 @@
+                 if (!spawningThrottle.failedAttemptsThreshold.enabled() || spawnThisTick) { // Paper PR - throttle failed spawn attempts
+                 // Apply per-player limit
+                 int minDiff = Integer.MAX_VALUE;
+-                final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.server.level.ServerPlayer> inRange =
+-                    level.moonrise$getNearbyPlayers().getPlayers(chunk.getPos(), ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
++                if (truvapaper$inRange == null || !net.truva.truvapaper.util.Flags.GROUND_BEFORE_BIOME) truvapaper$inRange = level.moonrise$getNearbyPlayers().getPlayers(chunk.getPos(), ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE); // TruvaPaper
++                final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.server.level.ServerPlayer> inRange = truvapaper$inRange; // TruvaPaper
+                 if (inRange != null) {
+                     final net.minecraft.server.level.ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
+                     for (int k = 0, len = inRange.size(); k < len; k++) {
 @@ -267,8 +_,8 @@
              }
              if (canSpawn) {
@@ -11,6 +30,36 @@
                  if (spawnCount == 0) {
                      chunk.failedSpawnAttempts[mobCategory.ordinal()]++;
                  } else {
+@@ -328,6 +_,16 @@
+         // Paper end - Optional per player mob spawns
+         BlockPos start = getRandomPosWithin(level, chunk);
+         if (start.getY() >= level.getMinY() + 1) {
++            // TruvaPaper start - no attempts in empty space
++            if (net.truva.truvapaper.world.EmptySpawnSpace.ENABLED && level.truvapaper$emptySpawnSpace.hopeless(chunk, start.getY())) {
++                if (net.truva.truvapaper.world.EmptySpawnSpace.VERIFY != null) {
++                    final int spawned = spawnCategoryForPosition(mobCategory, level, chunk, start, extraTest, spawnCallback, maxSpawns, trackEntity, generator);
++                    net.truva.truvapaper.world.EmptySpawnSpace.VERIFY.check(spawned == 0, mobCategory + " " + start);
++                    return spawned;
++                }
++                return 0;
++            }
++            // TruvaPaper end - no attempts in empty space
+             return spawnCategoryForPosition(mobCategory, level, chunk, start, extraTest, spawnCallback, maxSpawns, trackEntity, generator); // Paper - Optional per player mob spawns // Paper PR - throttle failed spawn attempts // Leaf - optimize mob spawning
+         }
+ 
+@@ -808,10 +_,11 @@
+             // Paper end - PreCreatureSpawnEvent
+             && (type.canSpawnFarFromPlayer() || !(nearestPlayerDistanceSqr > type.getCategory().getDespawnDistance() * type.getCategory().getDespawnDistance()))
+             && type.canSummon()
++            && (!net.truva.truvapaper.util.Flags.GROUND_BEFORE_BIOME || SpawnPlacements.isSpawnPositionOk(type, level, pos)) // TruvaPaper - most positions fail here, and this is cheaper than the biome
+             // Recheck after a spawn event
+             && ((spawnDataSelectedHere && !hasPreSpawnEventListeners)
+                 || mobsAtWithChunk(level, structureManager, generator, mobCategory, pos, chunk).contains(currentSpawnData))
+-            && SpawnPlacements.isSpawnPositionOk(type, level, pos)
++            && (net.truva.truvapaper.util.Flags.GROUND_BEFORE_BIOME || SpawnPlacements.isSpawnPositionOk(type, level, pos)) // TruvaPaper
+             && SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, pos, level.random)
+             && level.noCollision(type.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+         return success ? PreSpawnStatus.SUCCESS : PreSpawnStatus.FAIL; // Paper - PreCreatureSpawnEvent
 @@ -867,6 +_,8 @@
      // Leaf end - optimize mob spawning
  

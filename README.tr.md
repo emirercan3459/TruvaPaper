@@ -58,7 +58,8 @@ Bütün yamalar, başarısız denemeler ve açık sorular [çalışma raporunda]
 | İlk test: 10 gerçek skyblock adası, birinde 4000 mob | Ağır ada | Diğer 9 ada |
 |---|---|---|
 | Kapalı | 3,6 TPS | 3,6 TPS |
-| Açık | 0,7 TPS | **20 TPS** |
+| Açık (BSkyBlock) | 0,7 TPS | **20 TPS** |
+| Açık (SuperiorSkyblock2) | 1,4 TPS | **20 TPS** |
 
 **Bağımsız dünyalar** (`worldThreads`): Yavaş dünya diğerlerini bekletmez. Eklenti çağrıları bir çeviri katmanından geçer, eklentiler yine tek thread görür.
 

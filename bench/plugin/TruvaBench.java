@@ -19,6 +19,7 @@ public final class TruvaBench extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
+        if (Boolean.getBoolean("bench.spawn")) this.spawn = new SpawnTest(this);
         if (Boolean.getBoolean("bench.hopper")) Bukkit.getPluginManager().registerEvents(this, this);
         if (Boolean.getBoolean("bench.piston")) Bukkit.getPluginManager().registerEvents(this.piston = new PistonTest(), this);
         if (Boolean.getBoolean("bench.snapshot")) new SnapshotTest(this).start();
@@ -31,10 +32,11 @@ public final class TruvaBench extends JavaPlugin implements Listener {
 
     private PistonTest piston;
     private MineTest mine;
+    private SpawnTest spawn;
     private int scaled, wrong;
 
     @Override
-    public void onDisable() { if (this.scaled > 0) System.out.println("DUNYA PISTON (boyut): denenen " + this.scaled + ", yanlis " + this.wrong); if (this.piston != null) this.piston.report(); if (this.mine != null) this.mine.report(); }
+    public void onDisable() { if (this.scaled > 0) System.out.println("DUNYA PISTON (boyut): denenen " + this.scaled + ", yanlis " + this.wrong); if (this.piston != null) this.piston.report(); if (this.spawn != null) this.spawn.report(); if (this.mine != null) this.mine.report(); }
 
     @EventHandler
     public void onMove(final InventoryMoveItemEvent event) {

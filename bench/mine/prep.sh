@@ -39,3 +39,16 @@ cat <<Y
   teleportResetLocation: null
 Y
 } > "$D/plugins/CataMines/mines/testmadeni.yml"
+# Box sunucusundaki ayarlar (dosyalar ilk kosudan sonra olusur): Paper esya kucultme ve Leaf async tracker acik
+python3 -I - "$D" <<'P'
+import re, sys, os
+def edit(name, *rules):
+    p = os.path.join(sys.argv[1], "config", name)
+    if not os.path.exists(p): print("ayar dosyasi henuz yok, bir kez daha calistir:", name); return
+    s = open(p).read()
+    for a, b in rules: s = re.sub(a, b, s)
+    open(p, "w").write(s)
+edit("paper-global.yml", (r"enable-item-obfuscation: false", "enable-item-obfuscation: true"), (r"sanitize-count: false", "sanitize-count: true"),
+     (r"(all-models:\n\s+also-obfuscate:) \[\]", r'\1 ["minecraft:custom_data", "minecraft:lore", "minecraft:attribute_modifiers"]'))
+edit("leaf-global.yml", (r"(async-entity-tracker:\n(?:\s+#.*\n)*\s+enabled: )false", r"\1true"))
+P

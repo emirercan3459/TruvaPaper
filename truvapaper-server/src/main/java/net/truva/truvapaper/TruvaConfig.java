@@ -48,6 +48,8 @@ public final class TruvaConfig {
         add("flatBiome", "true", "Çevrede tek biyom varsa en yakın biyom hücresini arama");
         add("rollFirst", "true", "Ekin önce zar atsın, büyüyemeyecekse çevresindeki bloklara bakmasın");
         add("reuseSpawnCallbacks", "true", "Mob doğurmada her chunk için yeni nesne üretme");
+        add("emptySpawnSpace", "true", "Çevresi bütünüyle hava olan yükseklikte mob doğurmayı hiç deneme (ada altındaki boşluk)");
+        add("groundBeforeBiome", "true", "Mob doğurmada önce zemine, sonra biyoma bak");
         add("sameAttributes", "true", "Varlık özelliklerini (kazma hızı, saldırı gücü...) yalnızca gerçekten değiştiyse gönder. Eşyanın canı veya sayacı değişince aynı değerler yeniden gidiyordu");
         add("triggerIndex", "true", "Envanter değişince yalnızca o eşyayla ilgili ilerlemelere bak");
         add("minimalItems", "false", "Oyuncuların elindeki ve üstündeki eşyaları diğer oyunculara yalnızca görünen kısmıyla gönder, görünen kısım değişmediyse hiç gönderme. Oyuncunun kendi envanteri değişmez");

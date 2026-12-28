@@ -33,6 +33,8 @@ public final class Flags {
     public static final Verify ROLL_FIRST_VERIFY = Boolean.getBoolean("truvapaper.rollFirst.verify") ? new Verify("roll first") : null;
     /** Mob spawning makes its callbacks once per tick, not for every chunk and kind of mob. */
     public static final boolean REUSE_SPAWN_CALLBACKS = on("reuseSpawnCallbacks");
+    /** Natural spawning: look for the ground before the biome, and for the players near a chunk once instead of for every category. */
+    public static final boolean GROUND_BEFORE_BIOME = on("groundBeforeBiome");
 
     /** Attributes of an entity are sent only if they differ from what players already know. Changing an item takes them off and puts the same back. */
     public static final boolean SAME_ATTRIBUTES = on("sameAttributes");

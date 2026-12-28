@@ -1,5 +1,25 @@
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
+@@ -469,6 +_,7 @@
+         // Leaf end - Lithium - combined heightmap update
+         boolean isEmpty = section.hasOnlyAir();
+         if (wasEmpty != isEmpty) {
++            if (wasEmpty && this.level instanceof ServerLevel serverLevel) serverLevel.truvapaper$emptySpawnSpace.changed(); // TruvaPaper
+             this.level.getChunkSource().getLightEngine().updateSectionStatus(pos, isEmpty);
+             this.level.getChunkSource().onSectionEmptinessChanged(this.chunkPos.x(), SectionPos.blockToSectionCoord(y), this.chunkPos.z(), isEmpty);
+         }
+@@ -710,7 +_,11 @@
+     }
+ 
+     // CraftBukkit start
++    public int truvapaper$spaceEpoch, truvapaper$spaceTick; // TruvaPaper - see EmptySpawnSpace
++    public long truvapaper$filledAround; // TruvaPaper
++
+     public void loadCallback() {
++        if (this.level instanceof ServerLevel serverLevel) serverLevel.truvapaper$emptySpawnSpace.changed(); // TruvaPaper
+         if (this.loadedTicketLevel) { LOGGER.error("Double calling chunk load!", new Throwable()); } // Paper
+         // Paper start
+         this.loadedTicketLevel = true;
 @@ -1097,6 +_,7 @@
  
      public static class RebindableTickingBlockEntityWrapper implements TickingBlockEntity { // Leaves - Lithium Sleeping Block Entity - private -> public

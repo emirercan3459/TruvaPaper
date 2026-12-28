@@ -46,6 +46,8 @@ elif S == "skyblock":
     tick("t"); setup.append("scoreboard objectives add bench dummy")
     load += [f"summon {['cow','sheep','chicken'][k%3]} {4+(k%20)*6} -60 {70+(k//20)*3} {NBT}" for k in range(300)]
     check.append("execute if block 0 -60 0 hopper")
+elif S == "spawn":
+    setup[0] = "gamerule spawn_mobs true"  # bench/plugin/SpawnTest.java
 elif S == "mine":
     pass  # her sey eklentide: bench/plugin/MineTest.java
 elif S == "box":

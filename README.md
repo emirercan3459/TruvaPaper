@@ -58,7 +58,8 @@ All patches, failed attempts and open questions are in the [work report](GECE-RA
 | First test: 10 real skyblock islands, 4000 mobs on one | Heavy island | Other 9 islands |
 |---|---|---|
 | Off | 3.6 TPS | 3.6 TPS |
-| On | 0.7 TPS | **20 TPS** |
+| On (BSkyBlock) | 0.7 TPS | **20 TPS** |
+| On (SuperiorSkyblock2) | 1.4 TPS | **20 TPS** |
 
 **Independent worlds** (`worldThreads`): a slow world no longer holds up the others. Plugin calls go through a translation layer, so plugins still see a single thread.
 
