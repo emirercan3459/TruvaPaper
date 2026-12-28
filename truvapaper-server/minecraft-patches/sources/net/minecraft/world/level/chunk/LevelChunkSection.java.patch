@@ -1,9 +1,71 @@
 --- a/net/minecraft/world/level/chunk/LevelChunkSection.java
 +++ b/net/minecraft/world/level/chunk/LevelChunkSection.java
-@@ -304,6 +_,14 @@
+@@ -28,7 +_,18 @@
+     private boolean isClient;
+     private static final short CLIENT_FORCED_SPECIAL_COLLIDING_BLOCKS = (short)9999;
+     private short specialCollidingBlocks;
+-    private final ca.spottedleaf.moonrise.common.list.ShortList tickingBlocks = new ca.spottedleaf.moonrise.common.list.ShortList();
++    // TruvaPaper start - most sections are empty and never need the list
++    private static final ca.spottedleaf.moonrise.common.list.ShortList NO_TICKING_BLOCKS = new ca.spottedleaf.moonrise.common.list.ShortList();
++    private ca.spottedleaf.moonrise.common.list.@org.jspecify.annotations.Nullable ShortList tickingBlocks = net.truva.truvapaper.util.Flags.COMPACT_SECTIONS ? null : new ca.spottedleaf.moonrise.common.list.ShortList();
++
++    private ca.spottedleaf.moonrise.common.list.ShortList truvapaper$tickingBlocks() {
++        ca.spottedleaf.moonrise.common.list.ShortList list = this.tickingBlocks;
++        if (list == null) {
++            this.tickingBlocks = list = new ca.spottedleaf.moonrise.common.list.ShortList();
++        }
++        return list;
++    }
++    // TruvaPaper end
+ 
+     @Override
+     public final boolean moonrise$hasSpecialCollidingBlocks() {
+@@ -37,7 +_,12 @@
+ 
+     @Override
+     public final ca.spottedleaf.moonrise.common.list.ShortList moonrise$getTickingBlockList() {
+-        return this.tickingBlocks;
++        // TruvaPaper start
++        final ca.spottedleaf.moonrise.common.list.ShortList list = this.tickingBlocks;
++        if (list != null) return list;
++        if (net.truva.truvapaper.util.Flags.COMPACT_SECTIONS_VERIFY != null) net.truva.truvapaper.util.Flags.COMPACT_SECTIONS_VERIFY.check(NO_TICKING_BLOCKS.size() == 0 && !this.isRandomlyTicking(), "ticking list");
++        return NO_TICKING_BLOCKS;
++        // TruvaPaper end
+     }
+     // Paper end - block counting
+ 
+@@ -114,7 +_,7 @@
+         final boolean oldTicking = oldState.isRandomlyTicking();
+         final boolean newTicking = newState.isRandomlyTicking();
+         if (oldTicking != newTicking) {
+-            final ca.spottedleaf.moonrise.common.list.ShortList tickingBlocks = this.tickingBlocks;
++            final ca.spottedleaf.moonrise.common.list.ShortList tickingBlocks = this.truvapaper$tickingBlocks(); // TruvaPaper
+             final short position = (short)(x | (z << 4) | (y << (4+4)));
+ 
+             if (oldTicking) {
+@@ -197,7 +_,7 @@
+         this.tickingBlockCount = (short)0;
+         this.tickingFluidCount = (short)0;
+         this.specialCollidingBlocks = (short)0;
+-        this.tickingBlocks.clear();
++        if (this.tickingBlocks != null) this.tickingBlocks.clear(); // TruvaPaper
+ 
+         if (this.maybeHas((final BlockState state) -> !state.isAir())) {
+             final PalettedContainer.Data<BlockState> data = this.states.data;
+@@ -232,7 +_,7 @@
+                     final short[] raw = coordinates.elements();
+                     final int rawLen = raw.length;
+ 
+-                    final ca.spottedleaf.moonrise.common.list.ShortList tickingBlocks = this.tickingBlocks;
++                    final ca.spottedleaf.moonrise.common.list.ShortList tickingBlocks = this.truvapaper$tickingBlocks(); // TruvaPaper
+ 
+                     tickingBlocks.setMinCapacity(Math.min((rawLen + tickingBlocks.size()) * 3 / 2, 16 * 16 * 16));
+ 
+@@ -303,6 +_,14 @@
+     public boolean maybeHas(final Predicate<BlockState> predicate) {
          return this.states.maybeHas(predicate);
      }
- 
++
 +    // TruvaPaper start
 +    /** The biome of this section if there is only one. */
 +    public @org.jspecify.annotations.Nullable Holder<Biome> truvapaper$onlyBiome() {
@@ -11,7 +73,6 @@
 +        return data.storage() instanceof net.minecraft.util.ZeroBitStorage ? data.palette().valueFor(0) : null;
 +    }
 +    // TruvaPaper end
-+
+ 
      public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
          return this.biomes.get(quartX, quartY, quartZ);
-     }

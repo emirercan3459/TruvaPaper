@@ -1,0 +1,46 @@
+--- a/net/minecraft/world/level/chunk/PalettedContainer.java
++++ b/net/minecraft/world/level/chunk/PalettedContainer.java
+@@ -100,7 +_,7 @@
+         this.presetValues = presetValues;
+         // Paper end - Anti-Xray - Add preset values
+         this.strategy = strategy;
+-        this.data = new PalettedContainer.Data<>(dataConfiguration, storage, palette);
++        this.data = strategy.truvapaper$share(new PalettedContainer.Data<>(dataConfiguration, storage, palette)); // TruvaPaper
+         // Paper start - Anti-Xray
+         if (presetValues != null
+             && (dataConfiguration instanceof Configuration.Simple simpleFactory && simpleFactory.factory() == Strategy.SINGLE_VALUE_PALETTE_FACTORY
+@@ -137,7 +_,7 @@
+     private PalettedContainer(final PalettedContainer<T> source, final T @Nullable [] presetValues) { // Paper - Anti-Xray - Add preset values
+         this.presetValues = presetValues; // Paper - Anti-Xray - Add preset values
+         this.strategy = source.strategy;
+-        this.data = source.data.copy();
++        this.data = this.strategy.truvapaper$share(source.data.copy()); // TruvaPaper
+     }
+ 
+     @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - Anti-Xray
+@@ -149,8 +_,16 @@
+         this.presetValues = presetValues;
+         // Paper end - Anti-Xray
+         this.strategy = strategy;
++        // TruvaPaper start - share the data of containers with a single value
++        final PalettedContainer.Data<T> shared = strategy.truvapaper$shared(initialValue);
++        if (shared != null) {
++            this.data = shared;
++            return;
++        }
+         this.data = this.createOrReuseData(null, 0);
+         this.data.palette.idFor(initialValue, this);
++        this.data = strategy.truvapaper$share(this.data);
++        // TruvaPaper end
+     }
+ 
+     private PalettedContainer.Data<T> createOrReuseData(final PalettedContainer.@Nullable Data<T> oldData, final int targetBits) {
+@@ -272,7 +_,7 @@
+ 
+         try {
+             int newBits = buffer.readByte();
+-            PalettedContainer.Data<T> newData = this.createOrReuseData(this.data, newBits);
++            PalettedContainer.Data<T> newData = this.createOrReuseData(net.truva.truvapaper.util.Flags.COMPACT_SECTIONS ? null : this.data, newBits);
+             newData.palette.read(buffer, this.strategy.globalMap());
+             buffer.readFixedSizeLongArray(newData.storage.getRaw());
+             this.data = newData;

@@ -1,0 +1,39 @@
+--- a/net/minecraft/world/level/chunk/Strategy.java
++++ b/net/minecraft/world/level/chunk/Strategy.java
+@@ -62,6 +_,36 @@
+         };
+     }
+ 
++    // TruvaPaper start - containers with a single value share their data, nothing in it can change
++    private final java.util.concurrent.ConcurrentHashMap<T, PalettedContainer.Data<T>> truvapaper$single = new java.util.concurrent.ConcurrentHashMap<>();
++
++    PalettedContainer.Data<T> truvapaper$share(final PalettedContainer.Data<T> data) {
++        if (!net.truva.truvapaper.util.Flags.COMPACT_SECTIONS || !(data.storage() instanceof net.minecraft.util.ZeroBitStorage) || data.palette().getSize() != 1) {
++            return data;
++        }
++        final T value = data.palette().valueFor(0);
++        final PalettedContainer.Data<T> known = this.truvapaper$single.get(value);
++        return known != null ? truvapaper$checked(known, value) : this.truvapaper$keep(value, data);
++    }
++
++    PalettedContainer.@org.jspecify.annotations.Nullable Data<T> truvapaper$shared(final T value) {
++        final PalettedContainer.Data<T> known = net.truva.truvapaper.util.Flags.COMPACT_SECTIONS ? this.truvapaper$single.get(value) : null;
++        return known == null ? null : truvapaper$checked(known, value);
++    }
++
++    private PalettedContainer.Data<T> truvapaper$keep(final T value, final PalettedContainer.Data<T> data) {
++        final PalettedContainer.Data<T> other = this.truvapaper$single.putIfAbsent(value, data);
++        return other == null ? data : other;
++    }
++
++    private static <T> PalettedContainer.Data<T> truvapaper$checked(final PalettedContainer.Data<T> data, final T value) {
++        if (net.truva.truvapaper.util.Flags.COMPACT_SECTIONS_VERIFY != null) {
++            net.truva.truvapaper.util.Flags.COMPACT_SECTIONS_VERIFY.check(data.palette().getSize() == 1 && data.palette().valueFor(0) == value && data.storage().getBits() == 0, value);
++        }
++        return data;
++    }
++    // TruvaPaper end
++
+     public int entryCount() {
+         return this.entryCount;
+     }

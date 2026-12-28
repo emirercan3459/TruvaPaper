@@ -38,6 +38,9 @@ public final class Flags {
     /** An experience orb on the ground only looks for players and other orbs. */
     public static final boolean RESTING_ORB = on("restingOrb");
     public static final Verify RESTING_ORB_VERIFY = Boolean.getBoolean("truvapaper.restingOrb.verify") ? new Verify("resting orb") : null;
+    /** Chunk sections with only one block (nearly always air) or one biome share one object that says so. */
+    public static final boolean COMPACT_SECTIONS = on("compactSections");
+    public static final Verify COMPACT_SECTIONS_VERIFY = Boolean.getBoolean("truvapaper.compactSections.verify") ? new Verify("compact sections") : null;
 
     /** Attributes of an entity are sent only if they differ from what players already know. Changing an item takes them off and puts the same back. */
     public static final boolean SAME_ATTRIBUTES = on("sameAttributes");
