@@ -41,6 +41,8 @@ public final class Flags {
     /** Chunk sections with only one block (nearly always air) or one biome share one object that says so. */
     public static final boolean COMPACT_SECTIONS = on("compactSections");
     public static final Verify COMPACT_SECTIONS_VERIFY = Boolean.getBoolean("truvapaper.compactSections.verify") ? new Verify("compact sections") : null;
+    /** ReferenceList (players near a chunk and so on) has no hash table while it is short. */
+    public static final boolean SMALL_LISTS = on("smallLists");
 
     /** Attributes of an entity are sent only if they differ from what players already know. Changing an item takes them off and puts the same back. */
     public static final boolean SAME_ATTRIBUTES = on("sameAttributes");

@@ -1,5 +1,28 @@
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
+@@ -169,6 +_,13 @@
+     public int[] leaf$tickingCount = {};
+     // Leaf end - optimize random tick
+ 
++    // TruvaPaper start - the world already has one, do not make codecs and palettes for every chunk
++    private static PalettedContainerFactory truvapaper$factory(final Level level) {
++        final PalettedContainerFactory factory = net.truva.truvapaper.util.Flags.COMPACT_SECTIONS ? level.palettedContainerFactory() : null;
++        return factory != null ? factory : PalettedContainerFactory.create(net.minecraft.server.MinecraftServer.getServer().registryAccess());
++    }
++    // TruvaPaper end
++
+     public LevelChunk(final Level level, final ChunkPos pos) {
+         this(level, pos, UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0L, null, null, null);
+     }
+@@ -184,7 +_,7 @@
+         final LevelChunk.@Nullable PostLoadProcessor postLoad,
+         final @Nullable BlendingData blendingData
+     ) {
+-        super(pos, upgradeData, level, PalettedContainerFactory.create(net.minecraft.server.MinecraftServer.getServer().registryAccess()), inhabitedTime, sections, blendingData); // Paper - Anti-Xray - The world isn't ready yet, use server singleton for registry
++        super(pos, upgradeData, level, truvapaper$factory(level), inhabitedTime, sections, blendingData); // Paper - Anti-Xray - The world isn't ready yet, use server singleton for registry
+         this.level = (ServerLevel) level; // CraftBukkit - type
+         this.gameEventListenerRegistrySections = new GameEventListenerRegistry[getGameEventSectionLength(this.getSectionsCount())]; // Leaf - petal - reduce work done by game event system
+ 
 @@ -469,6 +_,7 @@
          // Leaf end - Lithium - combined heightmap update
          boolean isEmpty = section.hasOnlyAir();

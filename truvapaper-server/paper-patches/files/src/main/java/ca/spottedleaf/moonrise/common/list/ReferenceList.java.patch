@@ -1,0 +1,102 @@
+--- a/src/main/java/ca/spottedleaf/moonrise/common/list/ReferenceList.java
++++ b/src/main/java/ca/spottedleaf/moonrise/common/list/ReferenceList.java
+@@ -7,7 +_,30 @@
+ 
+ public final class ReferenceList<E> implements Iterable<E> {
+ 
+-    private final Reference2IntOpenHashMap<E> referenceToIndex;
++    // TruvaPaper start - there are several lists for every chunk and most of them hold one player, look through those instead of keeping a map
++    private static final int SMALL = net.truva.truvapaper.util.Flags.SMALL_LISTS ? 8 : -1;
++    /** Null until there are more than {@link #SMALL} elements. */
++    private @org.jspecify.annotations.Nullable Reference2IntOpenHashMap<E> referenceToIndex;
++
++    private int indexOf(final E obj) {
++        final E[] references = this.references;
++        for (int i = 0, len = this.count; i < len; ++i) {
++            if (references[i] == obj) {
++                return i;
++            }
++        }
++        return Integer.MIN_VALUE;
++    }
++
++    private Reference2IntOpenHashMap<E> createMap() {
++        final Reference2IntOpenHashMap<E> map = new Reference2IntOpenHashMap<>(Math.max(2, this.count * 2), 0.8f);
++        map.defaultReturnValue(Integer.MIN_VALUE);
++        for (int i = 0, len = this.count; i < len; ++i) {
++            map.put(this.references[i], i);
++        }
++        return map;
++    }
++    // TruvaPaper end
+     private E[] references;
+     private int count;
+ 
+@@ -17,18 +_,17 @@
+ 
+     public ReferenceList(final E[] referenceArray) {
+         this.references = referenceArray;
+-        this.referenceToIndex = new Reference2IntOpenHashMap<>(2, 0.8f);
+-        this.referenceToIndex.defaultReturnValue(Integer.MIN_VALUE);
++        this.referenceToIndex = SMALL < 0 ? this.createMap() : null; // TruvaPaper
+     }
+ 
+-    private ReferenceList(final E[] references, final int count, final Reference2IntOpenHashMap<E> referenceToIndex) {
++    private ReferenceList(final E[] references, final int count, final @org.jspecify.annotations.Nullable Reference2IntOpenHashMap<E> referenceToIndex) {
+         this.references = references;
+         this.count = count;
+         this.referenceToIndex = referenceToIndex;
+     }
+ 
+     public ReferenceList<E> copy() {
+-        return new ReferenceList<>(this.references.clone(), this.count, this.referenceToIndex.clone());
++        return new ReferenceList<>(this.references.clone(), this.count, this.referenceToIndex == null ? null : this.referenceToIndex.clone());
+     }
+ 
+     public int size() {
+@@ -36,11 +_,11 @@
+     }
+ 
+     public boolean contains(final E obj) {
+-        return this.referenceToIndex.containsKey(obj);
++        return this.referenceToIndex == null ? this.indexOf(obj) != Integer.MIN_VALUE : this.referenceToIndex.containsKey(obj); // TruvaPaper
+     }
+ 
+     public boolean remove(final E obj) {
+-        final int index = this.referenceToIndex.removeInt(obj);
++        final int index = this.referenceToIndex == null ? this.indexOf(obj) : this.referenceToIndex.removeInt(obj); // TruvaPaper
+         if (index == Integer.MIN_VALUE) {
+             return false;
+         }
+@@ -52,7 +_,7 @@
+             // Move the element that was at 'endIndex' (the old tail) to 'index'.
+             final E end = (E)this.references[endIndex];
+             // not empty after this call
+-            this.referenceToIndex.put(end, index); // update index
++            if (this.referenceToIndex != null) this.referenceToIndex.put(end, index); // update index // TruvaPaper
+             this.references[index] = end;
+         }
+         // Null out the slot at 'endIndex'.
+@@ -65,7 +_,12 @@
+ 
+     public boolean add(final E obj) {
+         final int count = this.count;
+-        final int currIndex = this.referenceToIndex.putIfAbsent(obj, count);
++        // TruvaPaper start
++        if (this.referenceToIndex == null && count >= SMALL) {
++            this.referenceToIndex = this.createMap();
++        }
++        final int currIndex = this.referenceToIndex == null ? this.indexOf(obj) : this.referenceToIndex.putIfAbsent(obj, count);
++        // TruvaPaper end
+ 
+         if (currIndex != Integer.MIN_VALUE) {
+             return false; // already in this list
+@@ -104,7 +_,7 @@
+     }
+ 
+     public void clear() {
+-        this.referenceToIndex.clear();
++        if (this.referenceToIndex != null) this.referenceToIndex.clear(); // TruvaPaper
+         Arrays.fill(this.references, 0, this.count, null);
+         this.count = 0;
+     }
