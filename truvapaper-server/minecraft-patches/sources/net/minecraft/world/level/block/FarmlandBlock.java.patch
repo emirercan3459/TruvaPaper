@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/FarmlandBlock.java
 +++ b/net/minecraft/world/level/block/FarmlandBlock.java
-@@ -172,7 +_,28 @@
+@@ -172,7 +_,27 @@
          return level.getBlockState(pos.above()).is(BlockTags.MAINTAINS_FARMLAND);
      }
  
@@ -9,22 +9,21 @@
 +        if (!net.truva.truvapaper.util.Flags.WATER_HINT || !(level instanceof ServerLevel serverLevel)) {
 +            return truvapaper$findWater(level, pos, null, 0);
 +        }
-+        final BlockPos[] hints = serverLevel.truvapaper$waterHints();
-+        // Farms are often built on many floors, and islands with the same farm have the same distance to each other
-+        final int index = it.unimi.dsi.fastutil.HashCommon.mix((pos.getX() >> 2) * 73856093 ^ (pos.getZ() >> 2) * 19349663 ^ pos.getY() * 83492791) & hints.length - 1;
-+        final BlockPos hint = hints[index];
-+        if (hint != null && Math.abs(hint.getX() - pos.getX()) <= 4 && Math.abs(hint.getZ() - pos.getZ()) <= 4
-+            && (hint.getY() == pos.getY() || hint.getY() == pos.getY() + 1)
-+            && ((net.minecraft.world.level.chunk.LevelChunk) level.getChunk(hint.getX() >> 4, hint.getZ() >> 4)).getBlockStateFinal(hint.getX(), hint.getY(), hint.getZ()).getFluidState().is(FluidTags.WATER)) {
-+            if (net.truva.truvapaper.util.Flags.WATER_HINT_VERIFY != null) {
-+                net.truva.truvapaper.util.Flags.WATER_HINT_VERIFY.check(truvapaper$findWater(level, pos, null, 0), pos);
++        // One byte for every farmland: which of the 162 blocks was water, 0 if not known. Two blocks may share a byte, so it is only a hint
++        final byte[] hints = serverLevel.truvapaper$waterHints();
++        final int index = it.unimi.dsi.fastutil.HashCommon.mix(pos.getX() * 73856093 ^ pos.getZ() * 19349663 ^ pos.getY() * 83492791) & hints.length - 1;
++        final int hint = (hints[index] & 0xFF) - 1;
++        if (hint >= 0) {
++            final int x = pos.getX() + hint / 2 % 9 - 4, y = pos.getY() + (hint & 1), z = pos.getZ() + hint / 18 - 4;
++            if (((net.minecraft.world.level.chunk.LevelChunk) level.getChunk(x >> 4, z >> 4)).getBlockStateFinal(x, y, z).getFluidState().is(FluidTags.WATER)) {
++                if (net.truva.truvapaper.util.Flags.WATER_HINT_VERIFY != null) net.truva.truvapaper.util.Flags.WATER_HINT_VERIFY.check(truvapaper$findWater(level, pos, null, 0), pos);
++                return true;
 +            }
-+            return true;
 +        }
 +        return truvapaper$findWater(level, pos, hints, index);
 +    }
 +
-+    private static boolean truvapaper$findWater(final LevelReader level, final BlockPos pos, final BlockPos @org.jspecify.annotations.Nullable [] hints, final int index) {
++    private static boolean truvapaper$findWater(final LevelReader level, final BlockPos pos, final byte @org.jspecify.annotations.Nullable [] hints, final int index) {
 +        // TruvaPaper end
          // Paper start - Perf: remove abstract block iteration
          int xOff = pos.getX();
@@ -33,7 +32,7 @@
                      net.minecraft.world.level.chunk.LevelChunk chunk = (net.minecraft.world.level.chunk.LevelChunk)level.getChunk(x >> 4, z >> 4);
                      net.minecraft.world.level.material.FluidState fluid = chunk.getBlockStateFinal(x, y, z).getFluidState();
                      if (fluid.is(FluidTags.WATER)) {
-+                        if (hints != null) hints[index] = new BlockPos(x, y, z); // TruvaPaper
++                        if (hints != null) hints[index] = (byte) ((dz + 4) * 18 + (dx + 4) * 2 + dy + 1); // TruvaPaper
                          return true;
                      }
                  }

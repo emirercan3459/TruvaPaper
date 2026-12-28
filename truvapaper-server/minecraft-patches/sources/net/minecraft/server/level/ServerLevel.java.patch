@@ -77,11 +77,11 @@
  
      // Paper start - optimise random ticking
 +    // TruvaPaper start - where farmland found water, made when there is farmland
-+    private BlockPos @Nullable [] truvapaper$waterHints;
++    private byte @Nullable [] truvapaper$waterHints;
 +
-+    public BlockPos[] truvapaper$waterHints() {
-+        BlockPos[] hints = this.truvapaper$waterHints;
-+        return hints != null ? hints : (this.truvapaper$waterHints = new BlockPos[1 << 16]);
++    public byte[] truvapaper$waterHints() {
++        byte[] hints = this.truvapaper$waterHints;
++        return hints != null ? hints : (this.truvapaper$waterHints = new byte[1 << 20]);
 +    }
 +    // TruvaPaper end
 +

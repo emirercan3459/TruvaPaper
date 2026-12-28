@@ -85,6 +85,11 @@ public final class EmptySpawnSpace {
         if (below < 0 || section >= sections.length || sections.length > Long.SIZE || !sections[section].hasOnlyAir() || !sections[below].hasOnlyAir()) {
             return false;
         }
+        return this.known(chunk) && (chunk.truvapaper$filledAround & (1L << section | 1L << below)) == 0L;
+    }
+
+    /** Makes sure that the filled sections around the chunk are known, false if empty space does not matter here. */
+    private boolean known(final LevelChunk chunk) {
         if (this.radius <= 0 && (this.radius < 0 || (this.radius = this.findRadius()) < 0)) {
             return false;
         }
@@ -96,7 +101,7 @@ public final class EmptySpawnSpace {
             chunk.truvapaper$spaceTick = now;
             chunk.truvapaper$filledAround = this.filledAround(chunk);
         }
-        return (chunk.truvapaper$filledAround & (1L << section | 1L << below)) == 0L;
+        return true;
     }
 
     private long filledAround(final LevelChunk center) {

@@ -1,6 +1,8 @@
 package net.truva.truvapaper.world;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -21,22 +23,29 @@ public final class SpawnChunks {
 
     /** The players who can reach one of 8 x 8 chunks. */
     private static final class Cell {
-        final double[] x, z, range;
-        final int[] chunkX, chunkZ;
+        double[] x = new double[4], z = new double[4], range = new double[4];
+        int[] chunkX = new int[4], chunkZ = new int[4];
         int size;
 
-        Cell(final int players) {
-            this.x = new double[players];
-            this.z = new double[players];
-            this.range = new double[players];
-            this.chunkX = new int[players];
-            this.chunkZ = new int[players];
+        int add() {
+            if (this.size == this.x.length) {
+                final int length = this.size * 2;
+                this.x = Arrays.copyOf(this.x, length);
+                this.z = Arrays.copyOf(this.z, length);
+                this.range = Arrays.copyOf(this.range, length);
+                this.chunkX = Arrays.copyOf(this.chunkX, length);
+                this.chunkZ = Arrays.copyOf(this.chunkZ, length);
+            }
+            return this.size++;
         }
     }
 
-    private static final Cell EMPTY = new Cell(0);
+    private static final Cell EMPTY = new Cell();
 
     private final Long2ObjectOpenHashMap<Cell> cells = new Long2ObjectOpenHashMap<>();
+    /** Used again in the next tick. */
+    private final List<Cell> pool = new ArrayList<>();
+    private int used;
     private List<ServerPlayer> players = List.of();
     private Cell last;
     private long lastKey;
@@ -45,6 +54,7 @@ public final class SpawnChunks {
     public void begin(final List<ServerPlayer> players) {
         this.cells.clear();
         this.last = null;
+        this.used = 0;
         this.players = players;
     }
 
@@ -83,9 +93,13 @@ public final class SpawnChunks {
                 continue;
             }
             if (cell == EMPTY) {
-                cell = new Cell(this.players.size());
+                if (this.used == this.pool.size()) {
+                    this.pool.add(new Cell());
+                }
+                cell = this.pool.get(this.used++);
+                cell.size = 0;
             }
-            final int i = cell.size++;
+            final int i = cell.add();
             cell.x[i] = player.getX();
             cell.z[i] = player.getZ();
             cell.range[i] = (double) ((event.getSpawnRadius() << 4) * (event.getSpawnRadius() << 4));
