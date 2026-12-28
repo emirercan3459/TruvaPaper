@@ -39,6 +39,7 @@ public final class TruvaConfig {
         add("trackerPlayers", "true", "Oyuncuyu kimin gördüğünü yalnızca değişebilecekse kontrol et, biri chunk değiştirince bütün dünyayı yeniden kontrol etme (trackerSkip açık olmalı)");
         add("waypointLookup", "true", "Oyuncu konum çubuğu aramasını hızlandır");
         add("waypointBatch", "true", "Oyuncu konum çubuğunu her adımda değil, tick başına bir kez güncelle (waypointLookup açık olmalı)");
+        add("waypointSlots", "true", "Oyuncu konum çubuğunda kimin kimi bildiğini hash tablosu yerine düz dizide tut (waypointBatch açık olmalı)");
         add("trackerBatch", "true", "Varlık paketlerini ağ thread'ine toplu ver");
         add("groupPackets", "true", "Bir varlığın o tick'teki paketlerini oyunculara tek grup olarak ver (trackerBatch gerekir)");
         add("sameViewers", "true", "Aynı oyuncuların gördüğü ardışık varlıkları tek grupta birleştir (groupPackets gerekir)");

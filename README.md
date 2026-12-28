@@ -44,6 +44,7 @@ Each number compares the same server **with and without that one patch** (usuall
 | The same for players, and without checking the whole world again when somebody enters another chunk | 200 players in one place | tick −16%, total CPU −7% |
 | Wake up entities around players in one pass | Lobby / mobs | tick −39% / −14% or better |
 | Update the locator bar once per tick instead of on every step | 200 / 50 players in one place, locator bar on | tick −62% / −16%, total CPU −65% / −23% |
+| Keep the locator bar in arrays instead of hash tables, sort viewers faster | 200 players in one place, box mining / lobby | tick about −9% / −10% |
 | Items lying on the ground sleep | Box mining | tick −11% / −15% |
 | Send packets of a tick as one buffer | Many players and mobs | total CPU −36% (mobs), −13% / −26% (box) |
 | Hand one packet group to all viewers | Mob farms | tick −7.5% / −10.5%, CPU −21% / −26% |

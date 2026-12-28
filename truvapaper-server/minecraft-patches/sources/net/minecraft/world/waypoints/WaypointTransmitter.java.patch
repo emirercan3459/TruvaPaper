@@ -26,7 +26,7 @@
          @Override
          public void connect() {
              this.receiver.connection.send(ClientboundTrackedWaypointPacket.addWaypointAzimuth(this.source.getUUID(), this.icon, this.lastAngle));
-@@ -152,6 +_,13 @@
+@@ -152,6 +_,19 @@
              }
          }
  
@@ -34,6 +34,12 @@
 +        @Override
 +        public boolean truvapaper$isCurrent() {
 +            return this.lastPosition == this.source.blockPosition() || this.lastPosition.equals(this.source.blockPosition());
++        }
++        // TruvaPaper end
++
++        // TruvaPaper start
++        public BlockPos truvapaper$lastPosition() {
++            return this.lastPosition;
 +        }
 +        // TruvaPaper end
 +

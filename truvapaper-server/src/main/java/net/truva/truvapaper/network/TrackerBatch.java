@@ -102,8 +102,15 @@ public final class TrackerBatch {
     /** The same players have to be in the same order for {@link #same}. */
     public static ServerPlayerConnection[] sort(final ServerPlayerConnection[] viewers) {
         if (SAME_VIEWERS && viewers.length > 1) {
-            final ServerPlayerConnection[] sorted = viewers.clone(); // someone may be iterating over the original
-            java.util.Arrays.sort(sorted, java.util.Comparator.comparingInt(viewer -> viewer.getPlayer().getId()));
+            final long[] order = new long[viewers.length]; // entity id and place in the original, every id is read only once
+            for (int i = 0; i < order.length; i++) {
+                order[i] = (long) viewers[i].getPlayer().getId() << 32 | i;
+            }
+            java.util.Arrays.sort(order);
+            final ServerPlayerConnection[] sorted = new ServerPlayerConnection[viewers.length]; // someone may be iterating over the original
+            for (int i = 0; i < order.length; i++) {
+                sorted[i] = viewers[(int) order[i]];
+            }
             return sorted;
         }
         return viewers;
